@@ -1,0 +1,288 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.panel {
+  position: relative;
+  width: 600px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+/* Header */
+.header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.headerTitle {
+  flex: 1;
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.closeBtn {
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 4px;
+  background: none;
+  border: none;
+  display: flex;
+}
+
+/* Scrollable body */
+.body {
+  flex: 1;
+  overflow: auto;
+}
+
+/* Fields block */
+.fields {
+  padding: 4px 20px 0;
+}
+
+.fieldRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.fieldLabel {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  width: 90px;
+  flex-shrink: 0;
+  padding-top: 3px;
+}
+
+.fieldValue {
+  flex: 1;
+}
+
+.pill {
+  font-size: var(--font-sm);
+  font-weight: 500;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.dueDate {
+  font-size: var(--font-sm);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.assignees {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.addAssignee {
+  width: 24px;
+  height: 24px;
+  border-radius: 24px;
+  border: 1.5px dashed var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-xs);
+  background: none;
+}
+
+.projectRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.projectDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.projectName {
+  font-size: var(--font-sm);
+}
+
+/* Sections */
+.section {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sectionTitle {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.description {
+  width: 100%;
+  min-height: 80px;
+  font-size: var(--font-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  font-family: inherit;
+  color: var(--text);
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+  line-height: 1.6;
+  transition: border-color 0.12s;
+}
+
+.description:focus {
+  border-color: var(--primary);
+}
+
+/* Subtasks */
+.subtaskCount {
+  font-size: var(--font-xs);
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.subtaskRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+.checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.subtaskText {
+  font-size: var(--font-base);
+}
+
+/* Comments */
+.comment {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.commentMeta {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-bottom: 3px;
+}
+
+.commentTime {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+}
+
+.commentBubble {
+  font-size: var(--font-base);
+  color: var(--text);
+  background: var(--bg);
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  line-height: 1.5;
+}
+
+.commentComposer {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+  margin-top: 4px;
+}
+
+.composerWrap {
+  flex: 1;
+  position: relative;
+}
+
+.composerInput {
+  width: 100%;
+  padding: 8px 36px 8px 12px;
+  font-size: var(--font-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  font-family: inherit;
+  resize: none;
+  box-sizing: border-box;
+  min-height: 40px;
+  transition: border-color 0.12s;
+}
+
+.composerInput:focus {
+  border-color: var(--primary);
+}
+
+.sendBtn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  color: var(--primary);
+  cursor: pointer;
+  background: none;
+  border: none;
+  display: flex;
+}
+
+/* Activity */
+.activityRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.activityText {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  flex: 1;
+}
+
+.activityTime {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+  margin-left: auto;
+}
+
+.emptyActivity {
+  font-size: var(--font-sm);
+  color: var(--text-xs);
+  margin: 0;
+}

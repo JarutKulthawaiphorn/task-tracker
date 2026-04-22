@@ -1,0 +1,54 @@
+export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'archived';
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+export type UserRole = 'admin' | 'member' | 'viewer';
+
+export interface User {
+  id: string;
+  name: string;
+  initials: string;
+  color: string;
+  email: string;
+  role: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  color: string;
+  description: string;
+  taskCount: number;
+  doneCount: number;
+  members: string[];
+}
+
+export interface Subtask {
+  text: string;
+  done: boolean;
+}
+
+export interface Comment {
+  user: string;
+  text: string;
+  time: string;
+}
+
+export interface ActivityEntry {
+  user: string;
+  action: string;
+  time: string;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  priority: TaskPriority;
+  status: TaskStatus;
+  dueDate: string;
+  project: string;
+  assignees: string[];
+  overdue: boolean;
+  description: string;
+  subtasks: Subtask[];
+  comments: Comment[];
+  activity: ActivityEntry[];
+}

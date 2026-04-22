@@ -1,0 +1,16 @@
+.badge {
+  font-size: var(--font-xs);
+  font-weight: 500;
+  padding: 2px 7px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+  display: inline-block;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  display: inline-block;
+  flex-shrink: 0;
+}

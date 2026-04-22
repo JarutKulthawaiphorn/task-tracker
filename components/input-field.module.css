@@ -1,0 +1,35 @@
+.wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.iconWrap {
+  position: absolute;
+  left: 10px;
+  color: var(--text-xs);
+  pointer-events: none;
+  display: flex;
+}
+
+.input {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: var(--font-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--surface);
+  box-sizing: border-box;
+  transition: border-color 0.12s;
+}
+
+.input.hasIcon {
+  padding-left: 34px;
+}
+
+.input:focus {
+  border-color: var(--primary);
+}

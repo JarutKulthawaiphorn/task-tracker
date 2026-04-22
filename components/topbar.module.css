@@ -1,0 +1,82 @@
+.topbar {
+  height: 56px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.titleBlock {
+  flex: 1;
+}
+
+.title {
+  font-size: var(--font-lg);
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.2;
+  margin: 0;
+}
+
+.subtitle {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.searchWrap {
+  position: relative;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-xs);
+  display: flex;
+}
+
+.searchInput {
+  padding: 6px 12px 6px 32px;
+  font-size: var(--font-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  width: 180px;
+  cursor: pointer;
+}
+
+.searchInput:focus {
+  border-color: var(--primary);
+}
+
+.bellWrap {
+  position: relative;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+}
+
+.bellDot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 8px;
+  background: var(--danger);
+  border: 2px solid #fff;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

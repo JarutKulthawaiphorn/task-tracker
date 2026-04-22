@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
+/* ── Design Tokens ── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --primary:        #5B5BD6;
+  --primary-hover:  #4F4FBE;
+  --primary-bg:     #EEEEFF;
+  --primary-text:   #3730A3;
+
+  --bg:             #F8F8F8;
+  --surface:        #FFFFFF;
+  --border:         #E4E4E7;
+  --border-hover:   #C4C4CB;
+
+  --text:           #18181B;
+  --text-muted:     #71717A;
+  --text-xs:        #A1A1AA;
+
+  --sidebar-bg:     #18181B;
+  --sidebar-border: #27272A;
+  --sidebar-text:   #A1A1AA;
+
+  --success:        #16A34A;
+  --success-bg:     #DCFCE7;
+  --success-text:   #14532D;
+
+  --warn:           #D97706;
+  --warn-bg:        #FEF3C7;
+  --warn-text:      #78350F;
+
+  --danger:         #DC2626;
+  --danger-bg:      #FEE2E2;
+  --danger-text:    #7F1D1D;
+
+  --blue:           #2563EB;
+  --blue-bg:        #DBEAFE;
+  --blue-text:      #1E3A8A;
+
+  --radius-sm:      6px;
+  --radius-md:      8px;
+  --radius-lg:      12px;
+  --radius-xl:      16px;
+  --radius-full:    999px;
+
+  --shadow-sm:      0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md:      0 4px 12px rgba(0,0,0,0.08);
+  --shadow-lg:      0 8px 30px rgba(0,0,0,0.12);
+
+  --font-xs:        11px;
+  --font-sm:        12px;
+  --font-base:      13px;
+  --font-md:        14px;
+  --font-lg:        16px;
+  --font-xl:        20px;
+  --font-2xl:       24px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+* {
+  box-sizing: border-box;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: var(--font-base);
+  -webkit-font-smoothing: antialiased;
 }
