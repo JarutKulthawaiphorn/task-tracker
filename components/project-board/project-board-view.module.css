@@ -1,0 +1,15 @@
+.calPlaceholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  color: var(--text-muted);
+  gap: 12px;
+}
+
+.calText {
+  font-size: var(--font-md);
+  color: var(--text-muted);
+  margin: 0;
+}

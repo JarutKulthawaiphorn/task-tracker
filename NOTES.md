@@ -68,6 +68,52 @@ All design tokens live as CSS custom properties in `globals.css` (e.g. `--primar
 
 ---
 
+## Refactors
+
+### My Tasks page — data/props separation (feature/routes/refactor-my-tasks-page)
+
+Refactored `app/my-tasks/page.tsx` to follow the same data pattern as the dashboard, then split the view into focused components.
+
+**Page (`app/my-tasks/page.tsx`):** Server component. Imports `TASKS` and `PROJECTS` from `lib/data`, passes them as props to `MyTasksView`. Keeps only `AppShell` and static actions. CSS: `my-tasks.module.css` (groupByBtn only).
+
+**Components under `components/my-tasks/`:**
+- `my-tasks-view.tsx` — `'use client'` orchestrator; owns tab/selection/quick-add state; filters tasks; composes the three sub-components below.
+- `task-tabs.tsx` — tab bar; exports `TabId` type and `TaskTabsProps`; no hooks. CSS: `task-tabs.module.css`.
+- `task-filters.tsx` — filter button row (visual only); no props or hooks. CSS: `task-filters.module.css`.
+- `task-table.tsx` — `'use client'`; full task table with collapsible `SectionHeader` and `TaskRow` private sub-components; resolves project via `findProject` helper; exports `TaskTableProps`. CSS: `task-table.module.css`.
+
+### All other pages — data/props separation + component split (feature/routes/refactor-my-tasks-page)
+
+Applied the same pattern to all remaining pages that imported data directly.
+
+**Projects (`app/projects/`)**
+- Page was already a server component but rendered inline — extracted to `components/projects/project-grid.tsx` (exports `ProjectGridProps`). `ProjectCard` is a private sub-component in the same file. CSS: `project-grid.module.css`.
+
+**Project Board (`app/project-board/`)**
+- Page → server component, passes `project: Project` and `tasks: Task[]`.
+- `components/project-board/project-board-view.tsx` — `'use client'` orchestrator; manages view toggle + task selection; computes `columns` before passing to `BoardView`.
+- `components/project-board/board-toolbar.tsx` — breadcrumb + filters + view toggle; exports `ViewId` type and `BoardToolbarProps`. CSS: `board-toolbar.module.css`.
+- `components/project-board/board-view.tsx` — `'use client'`; kanban columns; `KanbanCard` as private sub-component; exports `BoardColumn` type. CSS: `board-view.module.css`.
+- `components/project-board/list-view.tsx` — `'use client'`; flat task table; `ListRow` as private sub-component; exports `ListViewProps`. CSS: `list-view.module.css`.
+- Calendar placeholder stays inline in view. CSS: `project-board-view.module.css`.
+
+**Search (`app/search/`)**
+- Page → server component, passes `tasks: Task[]` and `projects: Project[]`.
+- `components/search/search-view.tsx` — `'use client'` orchestrator; manages query/filter/selection state; computes grouped results.
+- `components/search/search-bar.tsx` — search input + clear button; exports `SearchBarProps`. CSS: `search-bar.module.css`.
+- `components/search/search-filters.tsx` — status filter chips; exports `FilterId` type and `SearchFiltersProps`. CSS: `search-filters.module.css`.
+- `components/search/search-results.tsx` — grouped results + both empty states; exports `GroupedResult` and `SearchResultsProps`. CSS: `search-results.module.css`.
+
+**Workspace Settings (`app/workspace-settings/`)**
+- Page → server component, passes `users: User[]`.
+- `components/workspace-settings/workspace-settings-view.tsx` — `'use client'` orchestrator; manages active tab.
+- `components/workspace-settings/settings-nav.tsx` — vertical tab nav; exports `WorkspaceTabId` type and `SettingsNavProps`. CSS: `settings-nav.module.css`.
+- `components/workspace-settings/general-tab.tsx` — `'use client'`; workspace name/URL form with local state. CSS: `general-tab.module.css`.
+- `components/workspace-settings/members-tab.tsx` — members table + pending invites; receives `users: User[]` as props; exports `MembersTabProps`. CSS: `members-tab.module.css`.
+- `components/workspace-settings/billing-tab.tsx` — billing plan card; no props. CSS: `billing-tab.module.css`.
+
+---
+
 ## What Still Needs Wiring Up (Future)
 
 - Real authentication (NextAuth session instead of mock redirect)

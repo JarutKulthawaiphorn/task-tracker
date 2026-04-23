@@ -1,0 +1,19 @@
+.filters {
+  padding: 8px 20px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.filterBtn {
+  padding: 4px 10px;
+  font-size: var(--font-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-family: inherit;
+}

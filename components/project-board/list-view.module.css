@@ -1,0 +1,58 @@
+.listWrap {
+  overflow-x: auto;
+}
+
+.listTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.listThead tr {
+  background: var(--bg);
+}
+
+.listTh {
+  padding: 10px 16px;
+  text-align: left;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.listTr {
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.listTr:hover {
+  background: var(--bg);
+}
+
+.listTdCheck {
+  padding: 10px 8px 10px 16px;
+  width: 20px;
+}
+
+.checkbox {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.listTd {
+  padding: 10px 16px;
+  font-size: var(--font-base);
+}
+
+.assignees {
+  display: flex;
+}
