@@ -1,0 +1,29 @@
+/* Activity card */
+.activityRow {
+    display: flex;
+    gap: 9px;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.activityText {
+    flex: 1;
+}
+
+.activityName {
+    font-size: var(--font-sm);
+    color: var(--text);
+    font-weight: 500;
+    margin-right: 8px;
+}
+
+.activityAction {
+    font-size: var(--font-sm);
+    color: var(--text-muted);
+}
+
+.activityTime {
+    font-size: var(--font-xs);
+    color: var(--text-xs);
+    margin-top: 1px;
+}

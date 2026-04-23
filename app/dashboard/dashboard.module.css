@@ -20,37 +20,11 @@
   margin: 0;
 }
 
-/* Stats */
+/* Stat Display */
 .stats {
   display: flex;
   gap: 16px;
   margin-bottom: 28px;
-}
-
-.statCard {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: 18px 20px;
-  flex: 1;
-}
-
-.statLabel {
-  font-size: var(--font-sm);
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.statValue {
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1;
-  margin-bottom: 4px;
-}
-
-.statSub {
-  font-size: var(--font-xs);
-  color: var(--text-xs);
 }
 
 /* Two-column grid */
@@ -58,38 +32,6 @@
   display: grid;
   grid-template-columns: 1fr 340px;
   gap: 20px;
-}
-
-/* Shared card */
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  overflow: hidden;
-}
-
-.cardHeader {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.cardTitle {
-  font-weight: 600;
-  font-size: var(--font-md);
-  color: var(--text);
-}
-
-.viewAll {
-  font-size: var(--font-sm);
-  color: var(--primary);
-  text-decoration: none;
-}
-
-.viewAll:hover {
-  text-decoration: underline;
 }
 
 /* Tasks table */
@@ -180,108 +122,8 @@
   gap: 16px;
 }
 
-/* Project rows in card */
-.projectRow {
-  padding: 12px 18px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-  transition: background 0.1s;
-  text-decoration: none;
-  display: block;
-}
-
-.projectRow:hover {
-  background: var(--bg);
-}
-
-.projectRowInner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.projectIcon {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.projectIconDot {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-}
-
-.projectInfo {
-  flex: 1;
-}
-
-.projectRowName {
-  font-size: var(--font-base);
-  font-weight: 500;
-  color: var(--text);
-}
-
-.projectRowSub {
-  font-size: var(--font-xs);
-  color: var(--text-xs);
-}
-
-.projectPct {
-  font-size: var(--font-sm);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.progressBarWrap {
-  height: 4px;
-  background: var(--bg);
-  border-radius: 4px;
-  overflow: hidden;
-  margin-top: 8px;
-}
-
-.progressBar {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.3s;
-}
-
 /* Activity card */
 .activityCard {
   padding: 14px 18px;
   overflow: visible;
-}
-
-.activityRow {
-  display: flex;
-  gap: 9px;
-  align-items: flex-start;
-  margin-bottom: 10px;
-}
-
-.activityText {
-  flex: 1;
-}
-
-.activityName {
-  font-size: var(--font-sm);
-  color: var(--text);
-  font-weight: 500;
-}
-
-.activityAction {
-  font-size: var(--font-sm);
-  color: var(--text-muted);
-}
-
-.activityTime {
-  font-size: var(--font-xs);
-  color: var(--text-xs);
-  margin-top: 1px;
 }

@@ -83,3 +83,11 @@ export const TASKS: Task[] = [
     description: '', subtasks: [], comments: [], activity: [],
   },
 ];
+
+export function GetUserData(userId: string) {
+  return USERS.find((u) => u.id === userId);
+}
+
+export function GetProjectData(projectId: string) {
+  return PROJECTS.find((p) => p.id === projectId);
+}

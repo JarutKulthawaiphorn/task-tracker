@@ -1,0 +1,80 @@
+/* Tasks table */
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.thead tr {
+  background: var(--bg);
+}
+
+.th {
+  padding: 8px 14px;
+  text-align: left;
+  font-size: var(--font-xs);
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tr {
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.tr:hover {
+  background: var(--bg);
+}
+
+.td {
+  padding: 10px 14px;
+}
+
+.taskCell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkbox {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  border: 1.5px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.taskTitle {
+  font-size: var(--font-base);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.projectCell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.projectDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.projectName {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
+.dueDate {
+  font-size: var(--font-sm);
+  white-space: nowrap;
+}

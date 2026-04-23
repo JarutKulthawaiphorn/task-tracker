@@ -70,3 +70,35 @@ body {
   font-size: var(--font-base);
   -webkit-font-smoothing: antialiased;
 }
+
+/* Shared card */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.cardHeader {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cardTitle {
+  font-weight: 600;
+  font-size: var(--font-md);
+  color: var(--text);
+}
+
+.viewAll {
+  font-size: var(--font-sm);
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.viewAll:hover {
+  text-decoration: underline;
+}

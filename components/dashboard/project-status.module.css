@@ -1,0 +1,71 @@
+/* Project rows in card */
+.projectRow {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.1s;
+  text-decoration: none;
+  display: block;
+}
+
+.projectRow:hover {
+  background: var(--bg);
+}
+
+.projectRowInner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.projectIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.projectIconDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.projectInfo {
+  flex: 1;
+}
+
+.projectRowName {
+  font-size: var(--font-base);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.projectRowSub {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+}
+
+.projectPct {
+  font-size: var(--font-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.progressBarWrap {
+  height: 4px;
+  background: var(--bg);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.progressBar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s;
+}

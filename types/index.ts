@@ -1,6 +1,6 @@
-export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'archived';
-export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
-export type UserRole = 'admin' | 'member' | 'viewer';
+export type TaskStatus = "todo" | "in_progress" | "done" | "archived";
+export type TaskPriority = "low" | "medium" | "high" | "urgent";
+export type UserRole = "admin" | "member" | "viewer";
 
 export interface User {
   id: string;
@@ -51,4 +51,18 @@ export interface Task {
   subtasks: Subtask[];
   comments: Comment[];
   activity: ActivityEntry[];
+}
+
+/* Type for the data used in the dashboard */
+export interface StatCardType {
+  label: string;
+  value: number;
+  color: string;
+  sub: string;
+}
+
+export interface RecentActivityType {
+  userId: string;
+  action: string;
+  time: string;
 }

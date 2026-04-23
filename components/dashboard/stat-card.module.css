@@ -1,0 +1,25 @@
+.statCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  flex: 1;
+}
+
+.statLabel {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.statValue {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.statSub {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+}
