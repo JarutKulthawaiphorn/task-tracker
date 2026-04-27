@@ -114,6 +114,31 @@ Applied the same pattern to all remaining pages that imported data directly.
 
 ---
 
+## Database Schema (feature/implement-database)
+
+Added all data models to `prisma/schema.prisma` based on the requirements spec.
+
+**Enums:**
+- `TaskStatus` — `todo | in_progress | done | archived`
+- `TaskPriority` — `low | medium | high | urgent`
+
+**Models:**
+
+| Model | Key fields |
+|---|---|
+| `User` | id (UUID), name, email (unique), passwordHash, avatarUrl?, createdAt |
+| `Project` | id, name, description?, ownerId (→User), color?, archivedAt?, createdAt |
+| `Task` | id, title, description?, status, priority, dueDate?, projectId (→Project), creatorId (→User), parentTaskId (→Task?), position (float), createdAt, updatedAt |
+| `TaskAssignee` | composite PK (taskId + userId), assignedAt — supports multiple assignees per task |
+| `Label` | id, name, color, projectId (→Project) |
+| `TaskLabel` | composite PK (taskId + labelId) — many-to-many join table |
+| `Comment` | id, taskId (→Task), authorId (→User), body, createdAt, editedAt? |
+| `ActivityLog` | id, taskId (→Task), actorId (→User), action (string), metadata (JSON), createdAt |
+
+**Next step:** Set `DATABASE_URL` in `.env`, then run `npx prisma migrate dev --name init`.
+
+---
+
 ## What Still Needs Wiring Up (Future)
 
 - Real authentication (NextAuth session instead of mock redirect)

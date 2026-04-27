@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:latest
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 523879
+      POSTGRES_DB: task_tracker
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - task-tracker_postgres_data:/var/lib/postgresql
+
+volumes:
+  task-tracker_postgres_data:
