@@ -1,12 +1,14 @@
 'use client';
 
-import { FormEvent, Suspense, useState } from 'react';
+import { Suspense, useActionState } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { signIn } from 'next-auth/react';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
+import { loginAction } from './actions';
+import type { LoginFormState } from './actions';
 import styles from './login.module.css';
 
 /* Login page with email/password form and Google OAuth */
@@ -21,50 +23,12 @@ export default function LoginPage() {
 
 /* Credentials login form with client-side OAuth button */
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
-
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(
-    urlError === 'CredentialsSignin' ? 'Invalid email or password.' : ''
-  );
-  const [loading, setLoading] = useState(false);
-
-  // Handles credentials sign-in from the login form.
-  async function HandleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError('');
-
-    const trimmedEmail = email.trim();
-
-    if (!trimmedEmail || !password) {
-      setError('Email and password are required.');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const result = await signIn('credentials', {
-        email: trimmedEmail,
-        password,
-        redirect: false,
-        redirectTo: '/dashboard',
-      });
-
-      if (result?.error) {
-        setError('Invalid email or password.');
-        return;
-      }
-
-      router.push(result?.url ?? '/dashboard');
-    } catch {
-      setError('Something went wrong. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const initialLoginState: LoginFormState = {
+    error: urlError === 'CredentialsSignin' ? 'Invalid email or password.' : '',
+  };
+  const [state, formAction, pending] = useActionState(loginAction, initialLoginState);
 
   return (
     <div className={styles.page}>
@@ -86,9 +50,9 @@ function LoginForm() {
         <Divider />
 
         {/* Error message */}
-        {error && <p className={styles.error}>{error}</p>}
+        {state.error && <p className={styles.error}>{state.error}</p>}
 
-        <form onSubmit={HandleSubmit}>
+        <form action={formAction}>
           <div className={styles.field}>
             <label className={styles.label} htmlFor="login-email">Email</label>
             <InputField
@@ -96,8 +60,6 @@ function LoginForm() {
               name="email"
               type="email"
               placeholder="you@company.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               required
             />
@@ -113,15 +75,13 @@ function LoginForm() {
               name="password"
               type="password"
               placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
               required
             />
           </div>
 
-          <Btn type="submit" disabled={loading} className={styles.submitBtn}>
-            {loading ? 'Signing in...' : 'Sign in'}
+          <Btn type="submit" disabled={pending} className={styles.submitBtn}>
+            {pending ? 'Signing in...' : 'Sign in'}
           </Btn>
         </form>
 

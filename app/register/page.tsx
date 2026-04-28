@@ -6,7 +6,7 @@ import { signIn } from 'next-auth/react';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
-import { RegisterAction } from './actions';
+import { registerAction } from './actions';
 import type { RegisterFormState } from './actions';
 import styles from './register.module.css';
 
@@ -14,7 +14,7 @@ const initialRegisterState: RegisterFormState = { error: '' };
 
 /* Register page calls /api/auth/register, then auto-signs in */
 export default function RegisterPage() {
-  const [state, formAction, pending] = useActionState(RegisterAction, initialRegisterState);
+  const [state, formAction, pending] = useActionState(registerAction, initialRegisterState);
 
   return (
     <div className={styles.page}>

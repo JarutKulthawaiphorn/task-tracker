@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { RegisterUser } from '@/lib/register-user';
+import { registerUser } from '@/lib/register-user';
 
 interface RegisterRequestBody {
   name?: string;
@@ -10,7 +10,7 @@ interface RegisterRequestBody {
 // POST /api/auth/register creates a new user account.
 export async function POST(request: NextRequest) {
   const body = (await request.json()) as RegisterRequestBody;
-  const result = await RegisterUser({
+  const result = await registerUser({
     name: body.name ?? '',
     email: body.email ?? '',
     password: body.password ?? '',

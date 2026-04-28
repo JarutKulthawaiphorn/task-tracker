@@ -2,14 +2,14 @@
 
 import { AuthError } from 'next-auth';
 import { signIn } from '@/lib/auth';
-import { RegisterUser } from '@/lib/register-user';
+import { registerUser } from '@/lib/register-user';
 
 export interface RegisterFormState {
   error: string;
 }
 
 // Handles register form data on the server and signs in on success.
-export async function RegisterAction(
+export async function registerAction(
   _previousState: RegisterFormState,
   formData: FormData
 ): Promise<RegisterFormState> {
@@ -26,7 +26,7 @@ export async function RegisterAction(
     return { error: 'Password must be at least 8 characters.' };
   }
 
-  const result = await RegisterUser({
+  const result = await registerUser({
     name: `${firstName} ${lastName}`.trim(),
     email,
     password,

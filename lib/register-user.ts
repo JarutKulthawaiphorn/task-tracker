@@ -19,7 +19,7 @@ export type RegisterUserResult =
   | { ok: false; error: string; status: number };
 
 // Creates a user account after validating shared registration rules.
-export async function RegisterUser(input: RegisterUserInput): Promise<RegisterUserResult> {
+export async function registerUser(input: RegisterUserInput): Promise<RegisterUserResult> {
   const name = input.name.trim();
   const email = input.email.trim();
 
