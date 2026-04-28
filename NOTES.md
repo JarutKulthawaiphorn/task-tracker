@@ -251,3 +251,38 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Scoped project board and search page data to the current user.
 - Hardened task, project, label, comment, and assignee API routes so logged-in users can only access data inside their own projects.
 - Removed the remaining ESLint warning and verified the project now passes lint and TypeScript checks.
+
+## Login Page Server Action Upgrade
+
+- Refactored `app/login/page.tsx` to use `useActionState`, matching the register form pattern.
+- Added `app/login/actions.ts` so credentials sign-in runs through a Server Action.
+- Removed local login form input state and manual client-side credential redirect handling.
+
+## Agent Rules Cleanup And Naming Refactor
+
+- Rewrote `AGENTS.md`:
+  - Updated tech stack to match real `package.json` (Next.js 16, React 19, Prisma 7, NextAuth v5, Tailwind 4) and noted local Postgres runs in Docker.
+  - Documented the NextAuth route handler location (`app/api/auth/[...nextauth]/route.ts`).
+  - Marked `lib/generated/` as read-only (Prisma output).
+  - Clarified what belongs in `types/` vs colocated with components.
+  - Dropped the contradictory "always comment exports" rule; kept "no obvious comments" only.
+  - Removed the PascalCase exception for Server Actions — non-component functions are camelCase.
+  - Tightened the Tailwind vs CSS Modules split.
+  - Specified `useActionState` is imported from `react`.
+  - Added rules for Server Action error handling and Prisma migrations (`migrate dev`, never `migrate reset`).
+  - Collapsed duplicated secrets bullets into one section.
+  - Added a "Definition of Done" section consolidating checks/notes requirements.
+- Renamed Server Actions and helper to camelCase:
+  - `LoginAction` -> `loginAction` (`app/login/actions.ts`, `app/login/page.tsx`)
+  - `RegisterAction` -> `registerAction` (`app/register/actions.ts`, `app/register/page.tsx`)
+  - `RegisterUser` -> `registerUser` (`lib/register-user.ts`, `app/register/actions.ts`, `app/api/auth/register/route.ts`)
+- Removed unused dependencies `@supabase/ssr` and `@supabase/supabase-js` via `npm uninstall`.
+- Checks: `npx tsc --noEmit` passed. `eslint` on the changed files passed.
+
+## Learning Session System
+
+- Added `Practice And Learning Rules` updates in `AGENTS.md` so learning sessions use `LEARNING.md`.
+- Created `LEARNING.md` to track fullstack learning goals, topic sessions, progress, quiz history, and next suggested sessions.
+- First tracked learning focus: working with AI coding tools by improving understanding of workflow, structure, patterns, architecture, data flow, auth, APIs, database, and security.
+- Updated the learning-session preference so coding topics should include a short preview of relevant project code or file locations before the explanation.
+- Added a learning preference for gentle English corrections, especially around technical prompts and project communication.
