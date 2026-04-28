@@ -1,64 +1,73 @@
 import Link from "next/link";
 import AppShell from "@/components/app-shell";
 import Btn from "@/components/btn";
-import RecentActivityCard, {
-  type RecentActivityCardProp,
-} from "@/components/dashboard/recent-activity-card";
+import RecentActivityCard, { type RecentActivityCardProp } from "@/components/dashboard/recent-activity-card";
 import StatPanel from "@/components/dashboard/stat-panel";
-import MyTasksTable, {
-  type MyTasksTableProp,
-} from "@/components/dashboard/my-tasks-table";
+import MyTasksTable, { type MyTasksTableProp } from "@/components/dashboard/my-tasks-table";
 import ProjectStatus from "@/components/dashboard/project-status";
-import { TASKS, PROJECTS, GetUserData, GetProjectData } from "@/lib/data";
-import { RecentActivityData, StatCardData } from "@/lib/dashboard-data";
+import { requireAuth, getMyTasks, getProjects, getDashboardStats, getRecentActivity } from "@/lib/queries";
+import prisma from "@/lib/prisma";
 import styles from "./dashboard.module.css";
 
 /* Dashboard page — stats, recent tasks, projects, activity */
-export default function DashboardPage() {
-  const recentTask = TASKS.slice(0, 5);
-  const recentTaskProps: MyTasksTableProp[] = recentTask.map((task) => ({
+export default async function DashboardPage() {
+  const userId = await requireAuth();
+
+  const [tasks, projects, stats, activity, currentUser] = await Promise.all([
+    getMyTasks(userId),
+    getProjects(userId),
+    getDashboardStats(userId),
+    getRecentActivity(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true } }),
+  ]);
+
+  // Resolve user names for activity feed
+  const actorIds = [...new Set(activity.map((a) => a.userId))];
+  const actors = await prisma.user.findMany({
+    where: { id: { in: actorIds } },
+    select: { id: true, name: true, avatarUrl: true },
+  });
+  const actorMap = new Map(actors.map((u) => [u.id, u]));
+
+  const recentTaskProps: MyTasksTableProp[] = tasks.slice(0, 5).map((task) => ({
     recentTask: task,
-    project: GetProjectData(task.project) ?? null,
+    project: projects.find((p) => p.id === task.project) ?? null,
   }));
 
-  const recentActivities = RecentActivityData.slice(0, 5);
-  const recentActivityProps: RecentActivityCardProp[] = recentActivities.map(
-    (recentActivity) => ({
-      recentActivity,
-      userName: GetUserData(recentActivity.userId)?.name,
-    })
-  );
+  const recentActivityProps: RecentActivityCardProp[] = activity.map((a) => {
+    const actor = actorMap.get(a.userId);
+    return {
+      recentActivity: a,
+      userName: actor?.name ?? "Unknown",
+      userAvatarUrl: actor?.avatarUrl ?? null,
+    };
+  });
+
+  const firstName = currentUser?.name?.split(" ")[0] ?? "there";
+  const todayLabel = new Date().toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
   return (
     <AppShell
       title="Dashboard"
-      subtitle="Mon, Apr 21, 2026"
+      subtitle={todayLabel}
       actions={
         <Link href="/my-tasks">
-          {" "}
-          <Btn icon="plus">New task</Btn>{" "}
+          <Btn icon="plus">New task</Btn>
         </Link>
       }
     >
       <div className={styles.content}>
-        {/* Greeting */}
         <div className={styles.greeting}>
-          <h2 className={styles.greetingTitle}>Good morning, Alex 👋</h2>
-          <p className={styles.greetingSub}>
-            Here&apos;s what needs your attention today.
-          </p>
+          <h2 className={styles.greetingTitle}>Good morning, {firstName} 👋</h2>
+          <p className={styles.greetingSub}>Here&apos;s what needs your attention today.</p>
         </div>
 
-        {/* Stats row */}
-        <StatPanel statCardData={StatCardData} />
+        <StatPanel statCardData={stats} />
 
-        {/* Two-column grid */}
         <div className={styles.grid}>
           <MyTasksTable myTasksTableProps={recentTaskProps} />
-
-          {/* Right column */}
           <div className={styles.rightCol}>
-            <ProjectStatus projects={PROJECTS} />
+            <ProjectStatus projects={projects} />
             <RecentActivityCard recentActivityProps={recentActivityProps} />
           </div>
         </div>

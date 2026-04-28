@@ -67,9 +67,9 @@ function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void })
       </div>
       <div className={styles.cardBottom}>
         <div className={styles.cardAssignees}>
-          {task.assignees.map((uid, i) => (
-            <div key={uid} style={{ marginLeft: i === 0 ? 0 : -6 }}>
-              <Avatar userId={uid} size={20} />
+          {task.assignees.map((u, i) => (
+            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -6 }}>
+              <Avatar name={u.name} avatarUrl={u.avatarUrl} size={20} />
             </div>
           ))}
         </div>

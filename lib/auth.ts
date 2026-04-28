@@ -1,0 +1,89 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
+import prisma from "@/lib/prisma";
+import { verifyPassword } from "@/lib/password";
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  providers: [
+    // Email + password login
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Password", type: "password" },
+      },
+      async authorize(credentials) {
+        if (!credentials?.email || !credentials?.password) return null;
+
+        const user = await prisma.user.findUnique({
+          where: { email: credentials.email as string },
+        });
+        if (!user) return null;
+
+        // Google-only accounts have no password
+        if (!user.passwordHash) return null;
+
+        const valid = await verifyPassword(
+          credentials.password as string,
+          user.passwordHash
+        );
+        if (!valid) return null;
+
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          image: user.avatarUrl ?? null,
+        };
+      },
+    }),
+
+    // Google OAuth
+    Google({
+      clientId: process.env.GOOGLE_CLIENT_ID!,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+  ],
+
+  session: { strategy: "jwt" },
+
+  callbacks: {
+    // Upsert Google users into our User table on first sign-in
+    async jwt({ token, user, account, profile }) {
+      // Credentials login — user object is returned by authorize()
+      if (user?.id) {
+        token.id = user.id;
+      }
+
+      // Google login — find or create the user in our DB
+      if (account?.provider === "google" && profile?.email) {
+        const dbUser = await prisma.user.upsert({
+          where: { email: profile.email },
+          update: {
+            name: profile.name ?? token.name ?? "Google User",
+            avatarUrl: (profile as { picture?: string }).picture ?? null,
+          },
+          create: {
+            email: profile.email,
+            name: profile.name ?? "Google User",
+            passwordHash: "",
+            avatarUrl: (profile as { picture?: string }).picture ?? null,
+          },
+        });
+        token.id = dbUser.id;
+      }
+
+      return token;
+    },
+
+    session({ session, token }) {
+      if (token.id) session.user.id = token.id as string;
+      return session;
+    },
+  },
+
+  pages: {
+    signIn: "/login",
+    error: "/login",
+  },
+});

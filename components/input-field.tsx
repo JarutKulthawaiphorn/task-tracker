@@ -4,6 +4,7 @@ import Icon from './icon';
 import styles from './input-field.module.css';
 
 interface InputFieldProps {
+  id?: string;
   placeholder?: string;
   value?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -12,10 +13,14 @@ interface InputFieldProps {
   icon?: string;
   autoFocus?: boolean;
   name?: string;
+  autoComplete?: string;
+  minLength?: number;
+  required?: boolean;
 }
 
 /* Reusable text input with optional leading icon */
 export default function InputField({
+  id,
   placeholder,
   value,
   onChange,
@@ -24,6 +29,9 @@ export default function InputField({
   icon,
   autoFocus,
   name,
+  autoComplete,
+  minLength,
+  required,
 }: InputFieldProps) {
   return (
     <div className={styles.wrapper}>
@@ -33,12 +41,16 @@ export default function InputField({
         </span>
       )}
       <input
+        id={id}
         type={type}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
         autoFocus={autoFocus}
         name={name}
+        autoComplete={autoComplete}
+        minLength={minLength}
+        required={required}
         className={`${styles.input} ${icon ? styles.hasIcon : ''}`}
         style={xStyle}
       />

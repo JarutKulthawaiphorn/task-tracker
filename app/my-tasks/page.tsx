@@ -2,11 +2,19 @@ import AppShell from '@/components/app-shell';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import MyTasksView from '@/components/my-tasks/my-tasks-view';
-import { TASKS, PROJECTS } from '@/lib/data';
+import { requireAuth, getMyTasks, getProjects, getUsersBasic } from '@/lib/queries';
 import styles from './my-tasks.module.css';
 
-/* My Tasks page — resolves task and project data, passes to interactive view */
-export default function MyTasksPage() {
+/* My Tasks page — fetches real tasks, projects, and users from DB */
+export default async function MyTasksPage() {
+  const userId = await requireAuth();
+
+  const [tasks, projects, users] = await Promise.all([
+    getMyTasks(userId),
+    getProjects(userId),
+    getUsersBasic(),
+  ]);
+
   return (
     <AppShell
       title="My Tasks"
@@ -19,7 +27,7 @@ export default function MyTasksPage() {
         </>
       }
     >
-      <MyTasksView tasks={TASKS} projects={PROJECTS} />
+      <MyTasksView tasks={tasks} projects={projects} users={users} />
     </AppShell>
   );
 }

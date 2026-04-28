@@ -59,7 +59,7 @@ function ProjectCard({ project: p }: { project: Project }) {
         <div className={styles.members}>
           {p.members.map((uid, i) => (
             <div key={uid} style={{ marginLeft: i === 0 ? 0 : -6 }}>
-              <Avatar userId={uid} size={24} />
+              <Avatar name={uid} size={24} />
             </div>
           ))}
         </div>

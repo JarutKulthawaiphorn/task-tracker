@@ -6,16 +6,17 @@ import BoardToolbar, { type ViewId } from './board-toolbar';
 import BoardView, { type BoardColumn } from './board-view';
 import ListView from './list-view';
 import Icon from '@/components/icon';
-import type { Task, Project } from '@/types';
+import type { Task, Project, UserBasic } from '@/types';
 import styles from './project-board-view.module.css';
 
 export type ProjectBoardViewProps = {
   project: Project;
   tasks: Task[];
+  users: UserBasic[];
 };
 
 /* Orchestrates view toggle, task selection, and data slicing for the board */
-export default function ProjectBoardView({ project, tasks }: ProjectBoardViewProps) {
+export default function ProjectBoardView({ project, tasks, users }: ProjectBoardViewProps) {
   const [view, setView] = useState<ViewId>('board');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
 
@@ -45,7 +46,12 @@ export default function ProjectBoardView({ project, tasks }: ProjectBoardViewPro
       )}
 
       {selectedTask && (
-        <TaskDetailPanel task={selectedTask} onClose={() => setSelectedTask(null)} />
+        <TaskDetailPanel
+          task={selectedTask}
+          onClose={() => setSelectedTask(null)}
+          projects={[project]}
+          users={users}
+        />
       )}
     </>
   );

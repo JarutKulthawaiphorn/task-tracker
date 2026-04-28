@@ -185,9 +185,9 @@ function TaskRow({ task, project, onOpen }: { task: Task; project: Project | nul
       </td>
       <td className={styles.td}>
         <div className={styles.assignees}>
-          {task.assignees.map((uid, i) => (
-            <div key={uid} style={{ marginLeft: i === 0 ? 0 : -5 }}>
-              <Avatar userId={uid} size={22} />
+          {task.assignees.map((u, i) => (
+            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -5 }}>
+              <Avatar name={u.name} avatarUrl={u.avatarUrl} size={22} />
             </div>
           ))}
         </div>

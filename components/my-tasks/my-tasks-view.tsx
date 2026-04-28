@@ -5,26 +5,29 @@ import TaskDetailPanel from '@/components/task-detail-panel';
 import TaskTabs, { type TabId } from './task-tabs';
 import TaskFilters from './task-filters';
 import TaskTable from './task-table';
-import type { Task, Project } from '@/types';
+import type { Task, Project, UserBasic } from '@/types';
 
 export type MyTasksViewProps = {
   tasks: Task[];
   projects: Project[];
+  users: UserBasic[];
 };
 
 /* Orchestrates tab state, filtering, and task selection for the My Tasks page */
-export default function MyTasksView({ tasks, projects }: MyTasksViewProps) {
+export default function MyTasksView({ tasks, projects, users }: MyTasksViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('all');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [newTaskText, setNewTaskText] = useState('');
 
   const overdueCount = tasks.filter((t) => t.overdue).length;
 
-  /* Filter tasks based on active tab */
+  // Today's formatted date (e.g. "Apr 27") for the "Today" tab filter
+  const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
   const filtered = tasks.filter((t) => {
     if (activeTab === 'overdue')  return t.overdue && t.status !== 'done';
-    if (activeTab === 'today')    return t.dueDate === 'Apr 21';
-    if (activeTab === 'upcoming') return !t.overdue && t.status !== 'done' && t.dueDate !== 'Apr 21';
+    if (activeTab === 'today')    return t.dueDate === todayStr;
+    if (activeTab === 'upcoming') return !t.overdue && t.status !== 'done' && t.dueDate !== todayStr;
     return true;
   });
 
@@ -48,7 +51,12 @@ export default function MyTasksView({ tasks, projects }: MyTasksViewProps) {
         onNewTaskTextChange={setNewTaskText}
       />
       {selectedTask && (
-        <TaskDetailPanel task={selectedTask} onClose={() => setSelectedTask(null)} />
+        <TaskDetailPanel
+          task={selectedTask}
+          onClose={() => setSelectedTask(null)}
+          projects={projects}
+          users={users}
+        />
       )}
     </>
   );

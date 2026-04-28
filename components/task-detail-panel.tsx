@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { Task } from '@/types';
-import { PROJECTS, USERS } from '@/lib/data';
+import type { Task, Project, UserBasic } from '@/types';
 import { PRIORITY_CFG } from './priority-badge';
 import { STATUS_CFG } from './status-badge';
 import Avatar from './avatar';
@@ -13,16 +12,23 @@ import styles from './task-detail-panel.module.css';
 interface TaskDetailPanelProps {
   task: Task;
   onClose: () => void;
+  projects?: Project[];
+  users?: UserBasic[];
 }
 
 /* Slide-out right-side panel showing full task details, subtasks, comments, and activity */
-export default function TaskDetailPanel({ task, onClose }: TaskDetailPanelProps) {
+export default function TaskDetailPanel({ task, onClose, projects = [], users = [] }: TaskDetailPanelProps) {
   const [comment, setComment] = useState('');
   const [subtasks, setSubtasks] = useState(task.subtasks ?? []);
 
-  const proj = PROJECTS.find((p) => p.id === task.project);
+  const proj = projects.find((p) => p.id === task.project);
   const pCfg = PRIORITY_CFG[task.priority];
   const sCfg = STATUS_CFG[task.status] ?? STATUS_CFG.todo;
+
+  /* Resolve a user by ID from the users prop */
+  function resolveUser(id: string): UserBasic {
+    return users.find((u) => u.id === id) ?? { id, name: id, avatarUrl: null };
+  }
 
   /* Toggle a single subtask's done state */
   const toggleSubtask = (index: number) => {
@@ -65,8 +71,8 @@ export default function TaskDetailPanel({ task, onClose }: TaskDetailPanelProps)
             </FieldRow>
             <FieldRow label="Assignees">
               <div className={styles.assignees}>
-                {task.assignees.map((uid) => (
-                  <Avatar key={uid} userId={uid} size={24} />
+                {task.assignees.map((u) => (
+                  <Avatar key={u.id} name={u.name} avatarUrl={u.avatarUrl} size={24} />
                 ))}
                 <button className={styles.addAssignee}>
                   <Icon name="plus" size={12} />
@@ -128,16 +134,18 @@ export default function TaskDetailPanel({ task, onClose }: TaskDetailPanelProps)
           {/* Comments */}
           <div className={styles.section}>
             <div className={styles.sectionTitle}>Comments</div>
-            {task.comments.map((c, i) => (
-              <CommentItem key={i} userId={c.user} text={c.text} time={c.time} />
-            ))}
+            {task.comments.map((c, i) => {
+              const author = resolveUser(c.user);
+              return (
+                <CommentItem key={i} user={author} text={c.text} time={c.time} />
+              );
+            })}
             <div className={styles.commentComposer}>
-              <Avatar userId="u1" size={26} />
               <div className={styles.composerWrap}>
                 <textarea
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder="Add a comment… (@mention to notify)"
+                  placeholder="Add a comment…"
                   className={styles.composerInput}
                 />
                 <button className={styles.sendBtn}>
@@ -153,15 +161,19 @@ export default function TaskDetailPanel({ task, onClose }: TaskDetailPanelProps)
             {task.activity.length === 0 && (
               <p className={styles.emptyActivity}>No activity yet.</p>
             )}
-            {task.activity.map((a, i) => (
-              <div key={i} className={styles.activityRow}>
-                <Avatar userId={a.user} size={20} />
-                <span className={styles.activityText}>
-                  <ActivityUser userId={a.user} /> {a.action}
-                </span>
-                <span className={styles.activityTime}>{a.time}</span>
-              </div>
-            ))}
+            {task.activity.map((a, i) => {
+              const actor = resolveUser(a.user);
+              return (
+                <div key={i} className={styles.activityRow}>
+                  <Avatar name={actor.name} avatarUrl={actor.avatarUrl} size={20} />
+                  <span className={styles.activityText}>
+                    <span style={{ fontWeight: 500, color: 'var(--text)' }}>{actor.name}</span>{' '}
+                    {a.action}
+                  </span>
+                  <span className={styles.activityTime}>{a.time}</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -169,7 +181,7 @@ export default function TaskDetailPanel({ task, onClose }: TaskDetailPanelProps)
   );
 }
 
-/* Label + value row inside the fields block */
+/* Label + value row */
 function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className={styles.fieldRow}>
@@ -180,23 +192,17 @@ function FieldRow({ label, children }: { label: string; children: React.ReactNod
 }
 
 /* Single comment bubble */
-function CommentItem({ userId, text, time }: { userId: string; text: string; time: string }) {
+function CommentItem({ user, text, time }: { user: UserBasic; text: string; time: string }) {
   return (
     <div className={styles.comment}>
-      <Avatar userId={userId} size={26} />
+      <Avatar name={user.name} avatarUrl={user.avatarUrl} size={26} />
       <div>
         <div className={styles.commentMeta}>
-          <ActivityUser userId={userId} />
+          <span style={{ fontWeight: 500, color: 'var(--text)' }}>{user.name}</span>
           <span className={styles.commentTime}>{time}</span>
         </div>
         <div className={styles.commentBubble}>{text}</div>
       </div>
     </div>
   );
-}
-
-/* Resolves a user name from id for activity/comment display */
-function ActivityUser({ userId }: { userId: string }) {
-  const user = USERS.find((u) => u.id === userId);
-  return <span style={{ fontWeight: 500, color: 'var(--text)' }}>{user?.name ?? 'Unknown'}</span>;
 }

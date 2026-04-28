@@ -61,9 +61,9 @@ function ListRow({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
       </td>
       <td className={styles.listTd}>
         <div className={styles.assignees}>
-          {task.assignees.map((uid, i) => (
-            <div key={uid} style={{ marginLeft: i === 0 ? 0 : -5 }}>
-              <Avatar userId={uid} size={22} />
+          {task.assignees.map((u, i) => (
+            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -5 }}>
+              <Avatar name={u.name} avatarUrl={u.avatarUrl} size={22} />
             </div>
           ))}
         </div>

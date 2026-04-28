@@ -4,17 +4,33 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Icon from './icon';
 import Avatar from './avatar';
-import { PROJECTS } from '@/lib/data';
 import styles from './sidebar.module.css';
 
+interface SidebarUser {
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+}
+
+interface SidebarProject {
+  id: string;
+  name: string;
+  color: string;
+  taskCount: number;
+}
+
+interface SidebarProps {
+  user: SidebarUser;
+  projects: SidebarProject[];
+}
+
 /* Main left navigation sidebar */
-export default function Sidebar() {
+export default function Sidebar({ user, projects }: SidebarProps) {
   const pathname = usePathname();
 
   const mainNav = [
     { href: '/dashboard',  label: 'Dashboard', icon: 'home' },
     { href: '/my-tasks',   label: 'My Tasks',  icon: 'checkSquare' },
-    // { href: '/inbox',      label: 'Inbox',     icon: 'inbox', badge: 3 },
     { href: '/search',     label: 'Search',    icon: 'search' },
   ];
 
@@ -40,9 +56,6 @@ export default function Sidebar() {
             >
               <Icon name={item.icon} size={15} />
               <span className={styles.navLabel}>{item.label}</span>
-              {/* {item.badge && (
-                <span className={styles.badge}>{item.badge}</span>
-              )} */}
             </Link>
           );
         })}
@@ -57,12 +70,12 @@ export default function Sidebar() {
           </Link>
         </div>
 
-        {PROJECTS.map((p) => {
+        {projects.map((p) => {
           const active = pathname === `/project-board?id=${p.id}`;
           return (
             <Link
               key={p.id}
-              href="/projects"
+              href={`/project-board?id=${p.id}`}
               className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
             >
               <span className={styles.projectDot} style={{ background: p.color }} />
@@ -72,7 +85,7 @@ export default function Sidebar() {
           );
         })}
 
-        <Link href="/projects" className={styles.allProjects}>z
+        <Link href="/projects" className={styles.allProjects}>
           <Icon name="plus" size={13} />
           All projects
         </Link>
@@ -91,10 +104,10 @@ export default function Sidebar() {
         </Link>
 
         <Link href="/profile-settings" className={styles.userRow}>
-          <Avatar userId="u1" size={26} />
+          <Avatar name={user.name} avatarUrl={user.avatarUrl} size={26} />
           <div className={styles.userInfo}>
-            <div className={styles.userName}>Alex Kim</div>
-            <div className={styles.userEmail}>alex@taskr.io</div>
+            <div className={styles.userName}>{user.name}</div>
+            <div className={styles.userEmail}>{user.email}</div>
           </div>
         </Link>
       </div>

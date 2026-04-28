@@ -1,34 +1,70 @@
-import { USERS } from '@/lib/data';
+const PALETTE = ["#5B5BD6", "#16A34A", "#D97706", "#DC2626", "#7C3AED", "#0891B2", "#BE185D"];
+
+// Derive a consistent color from a name string
+function nameToColor(name: string): string {
+  let hash = 0;
+  for (const c of name) hash = c.charCodeAt(0) + ((hash << 5) - hash);
+  return PALETTE[Math.abs(hash) % PALETTE.length];
+}
+
+// Generate two-letter initials from a full name
+function getInitials(name: string): string {
+  return name
+    .split(" ")
+    .map((w) => w[0] ?? "")
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+}
 
 interface AvatarProps {
-  userId: string;
+  name: string;
+  avatarUrl?: string | null;
   size?: number;
 }
 
-/* Renders an initials-based colored circle avatar */
-export default function Avatar({ userId, size = 28 }: AvatarProps) {
-  const user = USERS.find((u) => u.id === userId) ?? { initials: '?', color: '#888', name: 'Unknown' };
+/* Renders a user avatar — photo if available, otherwise initials circle */
+export default function Avatar({ name, avatarUrl, size = 28 }: AvatarProps) {
+  const initials = getInitials(name);
+  const color = nameToColor(name);
+
+  const sharedStyle: React.CSSProperties = {
+    width: size,
+    height: size,
+    borderRadius: size,
+    flexShrink: 0,
+    userSelect: "none",
+    border: "2px solid #fff",
+    overflow: "hidden",
+  };
+
+  if (avatarUrl) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={avatarUrl}
+        alt={name}
+        title={name}
+        style={{ ...sharedStyle, objectFit: "cover" }}
+      />
+    );
+  }
 
   return (
     <div
-      title={user.name}
+      title={name}
       style={{
-        width: size,
-        height: size,
-        borderRadius: size,
-        background: user.color,
-        color: '#fff',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        ...sharedStyle,
+        background: color,
+        color: "#fff",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
         fontSize: size * 0.36,
         fontWeight: 600,
-        flexShrink: 0,
-        userSelect: 'none',
-        border: '2px solid #fff',
       }}
     >
-      {user.initials}
+      {initials}
     </div>
   );
 }

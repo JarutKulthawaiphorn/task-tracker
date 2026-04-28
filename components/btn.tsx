@@ -12,6 +12,7 @@ interface BtnProps {
   variant?: BtnVariant;
   size?: BtnSize;
   icon?: string;
+  className?: string;
   style?: React.CSSProperties;
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
@@ -24,6 +25,7 @@ export default function Btn({
   variant = 'primary',
   size = 'md',
   icon,
+  className = '',
   style: xStyle = {},
   type = 'button',
   disabled,
@@ -33,7 +35,7 @@ export default function Btn({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`${styles.btn} ${styles[variant]} ${styles[size]}`}
+      className={`${styles.btn} ${styles[variant]} ${styles[size]} ${className}`}
       style={xStyle}
     >
       {icon && <Icon name={icon} size={14} />}

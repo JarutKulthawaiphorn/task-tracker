@@ -139,13 +139,115 @@ Added all data models to `prisma/schema.prisma` based on the requirements spec.
 
 ---
 
+## API Routes (feature/api-routes)
+
+All routes require a valid NextAuth session (JWT). Unauthenticated requests return `401`.
+
+### Auth
+
+| Method | Route | Description |
+|---|---|---|
+| POST | `/api/auth/register` | Create a new user account |
+| GET/POST | `/api/auth/[...nextauth]` | NextAuth sign-in / sign-out / session |
+
+### Projects
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/projects` | List projects owned by current user |
+| POST | `/api/projects` | Create a project |
+| GET | `/api/projects/[id]` | Get project with tasks and labels |
+| PATCH | `/api/projects/[id]` | Update project name/description/color (owner only) |
+| DELETE | `/api/projects/[id]` | Delete project (owner only) |
+| GET | `/api/projects/[id]/labels` | List labels for a project |
+| POST | `/api/projects/[id]/labels` | Create a label in a project |
+
+### Tasks
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/tasks` | List tasks; filter by `projectId`, `status`, `priority`, `assigneeId` |
+| POST | `/api/tasks` | Create a task |
+| GET | `/api/tasks/[id]` | Get task with subtasks, assignees, labels, comments, activity |
+| PATCH | `/api/tasks/[id]` | Update task fields |
+| DELETE | `/api/tasks/[id]` | Delete task (creator only) |
+| GET | `/api/tasks/[id]/assignees` | List task assignees |
+| POST | `/api/tasks/[id]/assignees` | Add an assignee (`{ userId }`) |
+| DELETE | `/api/tasks/[id]/assignees/[userId]` | Remove an assignee |
+| GET | `/api/tasks/[id]/comments` | List comments |
+| POST | `/api/tasks/[id]/comments` | Add a comment (`{ body }`) |
+| PATCH | `/api/tasks/[id]/comments/[commentId]` | Edit a comment (author only) |
+| DELETE | `/api/tasks/[id]/comments/[commentId]` | Delete a comment (author only) |
+| GET | `/api/tasks/[id]/labels` | List labels on a task |
+| POST | `/api/tasks/[id]/labels` | Attach a label (`{ labelId }`) |
+| DELETE | `/api/tasks/[id]/labels` | Detach a label (`{ labelId }` in body) |
+
+### Labels
+
+| Method | Route | Description |
+|---|---|---|
+| PATCH | `/api/labels/[id]` | Update label name/color |
+| DELETE | `/api/labels/[id]` | Delete a label |
+
+### Users
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/users` | List all users (for assignee picker) |
+| GET | `/api/users/me` | Get current user profile |
+| PATCH | `/api/users/me` | Update name or avatarUrl |
+
+### Dashboard
+
+| Method | Route | Description |
+|---|---|---|
+| GET | `/api/dashboard` | Stats (open, overdue, done this week, due today) + recent activity |
+
+### New supporting files
+
+| File | Description |
+|---|---|
+| `lib/password.ts` | `hashPassword` / `verifyPassword` using Node.js `crypto` (no extra packages) |
+| `lib/auth.ts` | NextAuth v5 config — Credentials provider + JWT session |
+
+---
+
 ## What Still Needs Wiring Up (Future)
 
-- Real authentication (NextAuth session instead of mock redirect)
-- Database integration via Prisma (replace `lib/data.ts` mock data)
-- Task CRUD API routes (`app/api/tasks/`)
+- Connect UI pages to real API routes (replace `lib/data.ts` mock data calls with `fetch`)
 - Optimistic UI updates on task status changes
 - Drag-and-drop on the Kanban board (`@dnd-kit/core`)
-- Real search with DB query
+- Real search with DB query via `/api/tasks`
 - File upload for profile photos
 - Email notification sending
+- Add `NEXTAUTH_SECRET` to `.env` for NextAuth to work
+
+---
+
+## Register Page Fixes
+
+- Updated `app/register/page.tsx` to use a real form submit handler.
+- Trimmed name and email input before validation and API calls.
+- Changed credentials sign-in to `redirect: false` so errors can be read safely before routing to `/dashboard`.
+- Connected register labels to inputs with `htmlFor` and `id`.
+- Added small prop support in `components/input-field.tsx` and `components/btn.tsx` for accessible inputs and external button styling.
+
+## Register Page Server Action Upgrade
+
+- Replaced the client-side register `fetch` flow with `useActionState` and `app/register/actions.ts`.
+- Added `lib/register-user.ts` so the Server Action and `/api/auth/register` share the same user creation logic.
+- The register form now submits through a form `action`, uses React pending state, and signs in on the server after the account is created.
+
+## Agent Rules Update
+
+- Rewrote `AGENTS.md` with stronger fullstack rules for Next.js server/client boundaries, Server Actions, API validation, Prisma, auth, environment variables, styling, and checks.
+- Cleaned broken display characters by using plain ASCII punctuation.
+
+## Project Health Fixes
+
+- Fixed the login form TypeScript error by using `redirect: false` with credentials sign-in and routing manually after success.
+- Updated mock task assignees in `lib/data.ts` to match the current `UserBasic[]` task type.
+- Added shared project/task access helpers in `lib/queries.ts`.
+- Scoped project board and search page data to the current user.
+- Hardened task, project, label, comment, and assignee API routes so logged-in users can only access data inside their own projects.
+- Removed the remaining ESLint warning and verified the project now passes lint and TypeScript checks.

@@ -1,35 +1,44 @@
 import styles from "./recent-activity-card.module.css";
 import Avatar from "../avatar";
-import { RecentActivityType } from "@/types";
+import type { RecentActivityType } from "@/types";
 
 export type RecentActivityCardProp = {
   recentActivity: RecentActivityType;
   userName?: string;
+  userAvatarUrl?: string | null;
 };
 
-export default function RecentActivityCard({ recentActivityProps }: { recentActivityProps: RecentActivityCardProp[]; }) {
+export default function RecentActivityCard({ recentActivityProps }: { recentActivityProps: RecentActivityCardProp[] }) {
   return (
     <div className={`${styles.activityCard} card p-4.5`}>
       <div className="cardTitle mb-6">
         Recent activity
       </div>
       {recentActivityProps.map((a, i) => (
-          <ActivityCard
-            key={i}
-            userId={a.recentActivity.userId}
-            userName={a.userName}
-            action={a.recentActivity.action}
-            time={a.recentActivity.time}
-          />
+        <ActivityCard
+          key={i}
+          userName={a.userName ?? "Unknown"}
+          userAvatarUrl={a.userAvatarUrl}
+          action={a.recentActivity.action}
+          time={a.recentActivity.time}
+        />
       ))}
+      {recentActivityProps.length === 0 && (
+        <p style={{ fontSize: "var(--font-sm)", color: "var(--text-muted)" }}>No activity yet.</p>
+      )}
     </div>
   );
 }
 
-function ActivityCard({ userId, userName, action, time, }: { userId: string; userName?: string; action: string; time: string; }) {
+function ActivityCard({ userName, userAvatarUrl, action, time }: {
+  userName: string;
+  userAvatarUrl?: string | null;
+  action: string;
+  time: string;
+}) {
   return (
     <div className={styles.activityRow}>
-      <Avatar userId={userId} size={22} />
+      <Avatar name={userName} avatarUrl={userAvatarUrl} size={22} />
       <div className={styles.activityText}>
         <span className={styles.activityName}>{userName}</span>
         <span className={styles.activityAction}>{action}</span>

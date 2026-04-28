@@ -38,7 +38,7 @@ export default function MembersTab({ users }: MembersTabProps) {
               >
                 <td className={styles.td}>
                   <div className={styles.memberCell}>
-                    <Avatar userId={u.id} size={30} />
+                    <Avatar name={u.name} size={30} />
                     <div>
                       <div className={styles.memberName}>{u.name}</div>
                       {u.id === 'u1' && <span className={styles.youTag}>You</span>}

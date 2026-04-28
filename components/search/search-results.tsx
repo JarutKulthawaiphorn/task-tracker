@@ -85,9 +85,9 @@ export default function SearchResults({ query, grouped, isEmpty, noResults, onOp
                 </span>
                 <StatusBadge status={task.status} />
                 <div className={styles.assignees}>
-                  {task.assignees.slice(0, 2).map((uid, j) => (
-                    <div key={uid} style={{ marginLeft: j === 0 ? 0 : -5 }}>
-                      <Avatar userId={uid} size={20} />
+                  {task.assignees.slice(0, 2).map((u, j) => (
+                    <div key={u.id} style={{ marginLeft: j === 0 ? 0 : -5 }}>
+                      <Avatar name={u.name} avatarUrl={u.avatarUrl} size={20} />
                     </div>
                   ))}
                 </div>

@@ -1,18 +1,70 @@
 'use client';
 
-import { useState } from 'react';
+import { FormEvent, Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
 import styles from './login.module.css';
 
-/* Login page — email/password form + Google OAuth button */
+/* Login page with email/password form and Google OAuth */
 export default function LoginPage() {
+  return (
+    // useSearchParams requires a Suspense boundary in Next.js App Router.
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+/* Credentials login form with client-side OAuth button */
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const urlError = searchParams.get('error');
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState(
+    urlError === 'CredentialsSignin' ? 'Invalid email or password.' : ''
+  );
+  const [loading, setLoading] = useState(false);
+
+  // Handles credentials sign-in from the login form.
+  async function HandleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError('');
+
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail || !password) {
+      setError('Email and password are required.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await signIn('credentials', {
+        email: trimmedEmail,
+        password,
+        redirect: false,
+        redirectTo: '/dashboard',
+      });
+
+      if (result?.error) {
+        setError('Invalid email or password.');
+        return;
+      }
+
+      router.push(result?.url ?? '/dashboard');
+    } catch {
+      setError('Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <div className={styles.page}>
@@ -33,39 +85,49 @@ export default function LoginPage() {
         <GoogleBtn label="Continue with Google" />
         <Divider />
 
-        <div className={styles.field}>
-          <label className={styles.label}>Email</label>
-          <InputField
-            type="email"
-            placeholder="you@company.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
+        {/* Error message */}
+        {error && <p className={styles.error}>{error}</p>}
 
-        <div className={styles.field}>
-          <div className={styles.labelRow}>
-            <label className={styles.label}>Password</label>
-            <Link href="/forgot-password" className={styles.forgotLink}>Forgot password?</Link>
+        <form onSubmit={HandleSubmit}>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="login-email">Email</label>
+            <InputField
+              id="login-email"
+              name="email"
+              type="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+            />
           </div>
-          <InputField
-            type="password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </div>
 
-        <Btn
-          onClick={() => router.push('/dashboard')}
-          style={{ width: '100%', justifyContent: 'center', padding: '10px', fontSize: '14px', marginTop: 4 }}
-        >
-          Sign in
-        </Btn>
+          <div className={styles.field}>
+            <div className={styles.labelRow}>
+              <label className={styles.label} htmlFor="login-password">Password</label>
+              <Link href="/forgot-password" className={styles.forgotLink}>Forgot password?</Link>
+            </div>
+            <InputField
+              id="login-password"
+              name="password"
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="current-password"
+              required
+            />
+          </div>
+
+          <Btn type="submit" disabled={loading} className={styles.submitBtn}>
+            {loading ? 'Signing in...' : 'Sign in'}
+          </Btn>
+        </form>
 
         <p className={styles.footer}>
           Don&apos;t have an account?{' '}
-          <Link href="/register" className={styles.footerLink}>Create one →</Link>
+          <Link href="/register" className={styles.footerLink}>Create one</Link>
         </p>
       </div>
     </div>
@@ -75,7 +137,11 @@ export default function LoginPage() {
 /* Google OAuth button */
 function GoogleBtn({ label }: { label: string }) {
   return (
-    <button className={styles.oauthBtn}>
+    <button
+      className={styles.oauthBtn}
+      onClick={() => signIn('google', { redirectTo: '/dashboard' })}
+      type="button"
+    >
       <GoogleIcon />
       {label}
     </button>

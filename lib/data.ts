@@ -1,4 +1,4 @@
-import type { User, Project, Task } from '@/types';
+import type { User, Project, Task, UserBasic } from '@/types';
 
 export const USERS: User[] = [
   { id: 'u1', name: 'Alex Kim',    initials: 'AK', color: '#5B5BD6', email: 'alex@taskr.io',   role: 'Admin'  },
@@ -13,10 +13,21 @@ export const PROJECTS: Project[] = [
   { id: 'p3', name: 'Marketing Site', color: '#D97706', description: 'Website refresh for Q2 launch',        taskCount: 5,  doneCount: 4, members: ['u3','u4']       },
 ];
 
+// Converts a mock user ID into the lightweight user shape used by task assignees.
+function toBasicUser(userId: string): UserBasic {
+  const user = USERS.find((item) => item.id === userId);
+
+  return {
+    id: userId,
+    name: user?.name ?? 'Unknown user',
+    avatarUrl: null,
+  };
+}
+
 export const TASKS: Task[] = [
   {
     id: 't1', title: 'Finalize design system tokens', priority: 'urgent', status: 'in_progress',
-    dueDate: 'Apr 22', project: 'p1', assignees: ['u1','u2'], overdue: false,
+    dueDate: 'Apr 22', project: 'p1', assignees: [toBasicUser('u1'), toBasicUser('u2')], overdue: false,
     description: 'Define all color, spacing, and typography tokens in a central config file. Ensure dark mode variants are covered and exported as CSS custom properties.',
     subtasks: [
       { text: 'Color tokens', done: true },
@@ -36,14 +47,14 @@ export const TASKS: Task[] = [
   },
   {
     id: 't2', title: 'Review PR #204 — Nav refactor', priority: 'high', status: 'todo',
-    dueDate: 'Apr 21', project: 'p2', assignees: ['u1'], overdue: true,
+    dueDate: 'Apr 21', project: 'p2', assignees: [toBasicUser('u1')], overdue: true,
     description: 'Navigation component refactor. Check for accessibility, test on all breakpoints, ensure no regressions on existing routes.',
     subtasks: [], comments: [],
     activity: [{ user: 'u3', action: 'created this task', time: 'Apr 18' }],
   },
   {
     id: 't3', title: 'Write onboarding copy', priority: 'medium', status: 'todo',
-    dueDate: 'Apr 25', project: 'p3', assignees: ['u1','u3'], overdue: false,
+    dueDate: 'Apr 25', project: 'p3', assignees: [toBasicUser('u1'), toBasicUser('u3')], overdue: false,
     description: 'Draft copy for all onboarding screens. Tone: friendly, concise, action-oriented. Max 2 sentences per screen.',
     subtasks: [
       { text: 'Welcome screen', done: false },
@@ -55,7 +66,7 @@ export const TASKS: Task[] = [
   },
   {
     id: 't4', title: 'Set up CI pipeline', priority: 'high', status: 'in_progress',
-    dueDate: 'Apr 24', project: 'p2', assignees: ['u3'], overdue: false,
+    dueDate: 'Apr 24', project: 'p2', assignees: [toBasicUser('u3')], overdue: false,
     description: 'Configure GitHub Actions for automated testing and deployment to staging on every PR merge.',
     subtasks: [
       { text: 'Install dependencies step', done: true },
@@ -67,19 +78,19 @@ export const TASKS: Task[] = [
   },
   {
     id: 't5', title: 'Fix navigation bug on mobile', priority: 'urgent', status: 'todo',
-    dueDate: 'Apr 22', project: 'p2', assignees: ['u2'], overdue: false,
+    dueDate: 'Apr 22', project: 'p2', assignees: [toBasicUser('u2')], overdue: false,
     description: 'Hamburger menu not closing after link click on iOS Safari 16. Reproducible on iPhone 13.',
     subtasks: [], comments: [],
     activity: [{ user: 'u2', action: 'created this task', time: 'Apr 21' }],
   },
   {
     id: 't6', title: 'Update changelog', priority: 'low', status: 'done',
-    dueDate: 'Apr 18', project: 'p1', assignees: ['u1'], overdue: false,
+    dueDate: 'Apr 18', project: 'p1', assignees: [toBasicUser('u1')], overdue: false,
     description: '', subtasks: [], comments: [], activity: [],
   },
   {
     id: 't7', title: 'Stakeholder sync notes', priority: 'medium', status: 'done',
-    dueDate: 'Apr 19', project: 'p3', assignees: ['u4'], overdue: false,
+    dueDate: 'Apr 19', project: 'p3', assignees: [toBasicUser('u4')], overdue: false,
     description: '', subtasks: [], comments: [], activity: [],
   },
 ];

@@ -1,20 +1,20 @@
 'use client';
 
-import { useState } from 'react';
+import { useActionState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { signIn } from 'next-auth/react';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
+import { RegisterAction } from './actions';
+import type { RegisterFormState } from './actions';
 import styles from './register.module.css';
 
-/* Register page — name, email, password form + Google OAuth */
+const initialRegisterState: RegisterFormState = { error: '' };
+
+/* Register page calls /api/auth/register, then auto-signs in */
 export default function RegisterPage() {
-  const router = useRouter();
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [state, formAction, pending] = useActionState(RegisterAction, initialRegisterState);
 
   return (
     <div className={styles.page}>
@@ -33,42 +33,82 @@ export default function RegisterPage() {
         </div>
 
         {/* Google OAuth */}
-        <button className={styles.oauthBtn}>
+        <button
+          className={styles.oauthBtn}
+          onClick={() => signIn('google', { redirectTo: '/dashboard' })}
+          type="button"
+        >
           <GoogleIcon />
           Sign up with Google
         </button>
 
         <Divider />
 
-        {/* Name row */}
-        <div className={styles.nameRow}>
-          <div className={styles.field}>
-            <label className={styles.label}>First name</label>
-            <InputField placeholder="Alex" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+        {/* Error message */}
+        {state.error && <p className={styles.error}>{state.error}</p>}
+
+        <form action={formAction}>
+          {/* Name row */}
+          <div className={styles.nameRow}>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="first-name">
+                First name
+              </label>
+              <InputField
+                id="first-name"
+                name="firstName"
+                placeholder="Alex"
+                autoComplete="given-name"
+                required
+              />
+            </div>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="last-name">
+                Last name
+              </label>
+              <InputField
+                id="last-name"
+                name="lastName"
+                placeholder="Kim"
+                autoComplete="family-name"
+              />
+            </div>
           </div>
+
           <div className={styles.field}>
-            <label className={styles.label}>Last name</label>
-            <InputField placeholder="Kim" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            <label className={styles.label} htmlFor="email">
+              Work email
+            </label>
+            <InputField
+              id="email"
+              name="email"
+              type="email"
+              placeholder="you@company.com"
+              autoComplete="email"
+              required
+            />
           </div>
-        </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>Work email</label>
-          <InputField type="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="password">
+              Password
+            </label>
+            <InputField
+              id="password"
+              name="password"
+              type="password"
+              placeholder="Min. 8 characters"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+            <p className={styles.hint}>Use a mix of letters, numbers, and symbols.</p>
+          </div>
 
-        <div className={styles.field}>
-          <label className={styles.label}>Password</label>
-          <InputField type="password" placeholder="Min. 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className={styles.hint}>Use a mix of letters, numbers, and symbols.</p>
-        </div>
-
-        <Btn
-          onClick={() => router.push('/dashboard')}
-          style={{ width: '100%', justifyContent: 'center', padding: '10px', fontSize: '14px', marginTop: 4 }}
-        >
-          Create account
-        </Btn>
+          <Btn type="submit" disabled={pending} className={styles.submitBtn}>
+            {pending ? 'Creating account...' : 'Create account'}
+          </Btn>
+        </form>
 
         <p className={styles.legal}>
           By creating an account you agree to our{' '}
@@ -85,6 +125,7 @@ export default function RegisterPage() {
   );
 }
 
+/* Google G color SVG */
 function GoogleIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 48 48">
@@ -96,6 +137,7 @@ function GoogleIcon() {
   );
 }
 
+/* "or" divider */
 function Divider() {
   return (
     <div className={styles.divider}>

@@ -2,6 +2,14 @@ export type TaskStatus = "todo" | "in_progress" | "done" | "archived";
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 export type UserRole = "admin" | "member" | "viewer";
 
+// Basic user shape used in assignee lists and avatars
+export interface UserBasic {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
+// Full user shape used in workspace settings (includes display-only fields)
 export interface User {
   id: string;
   name: string;
@@ -45,7 +53,7 @@ export interface Task {
   status: TaskStatus;
   dueDate: string;
   project: string;
-  assignees: string[];
+  assignees: UserBasic[];
   overdue: boolean;
   description: string;
   subtasks: Subtask[];
@@ -53,7 +61,6 @@ export interface Task {
   activity: ActivityEntry[];
 }
 
-/* Type for the data used in the dashboard */
 export interface StatCardType {
   label: string;
   value: number;
