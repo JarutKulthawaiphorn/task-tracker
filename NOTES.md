@@ -279,6 +279,24 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Removed unused dependencies `@supabase/ssr` and `@supabase/supabase-js` via `npm uninstall`.
 - Checks: `npx tsc --noEmit` passed. `eslint` on the changed files passed.
 
+## Profile Logout Button
+
+- Added a logout button to the Profile settings page under a new "Account session" section.
+- The button calls NextAuth `signOut` from the client and redirects back to `/login`.
+- Added a disabled/loading state while logout is in progress.
+
+## Login Page Session Redirect
+
+- Split the login page into a Server Component page and a Client Component login form.
+- The `/login` page now checks the current NextAuth session on the server.
+- Logged-in users are redirected to `/dashboard` instead of seeing the login form again.
+
+## Register Page Session Redirect
+
+- Split the register page into a Server Component page and a Client Component register form.
+- The `/register` page now checks the current NextAuth session on the server.
+- Logged-in users are redirected to `/dashboard` instead of seeing the register form again.
+
 ## Learning Session System
 
 - Added `Practice And Learning Rules` updates in `AGENTS.md` so learning sessions use `LEARNING.md`.

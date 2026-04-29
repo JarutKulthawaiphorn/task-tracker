@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { signOut } from 'next-auth/react';
 import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
@@ -59,6 +60,12 @@ export default function ProfileSettingsView({ user }: ProfileSettingsViewProps) 
 function ProfileTab({ user }: { user: ProfileUser }) {
   const [name, setName]   = useState(user.name);
   const [email, setEmail] = useState(user.email);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  function handleLogout() {
+    setIsSigningOut(true);
+    void signOut({ callbackUrl: '/login' });
+  }
 
   return (
     <>
@@ -89,6 +96,14 @@ function ProfileTab({ user }: { user: ProfileUser }) {
           <Btn>Save changes</Btn>
           <Btn variant="secondary">Cancel</Btn>
         </div>
+      </SettingSection>
+
+      <SettingSection title="Account session" description="End your current login session on this device.">
+        <SettingField label="Log out" hint="You can log in again with Google or email and password.">
+          <Btn variant="secondary" onClick={handleLogout} disabled={isSigningOut}>
+            {isSigningOut ? 'Logging out...' : 'Log out'}
+          </Btn>
+        </SettingField>
       </SettingSection>
 
       <SettingSection title="Danger zone">

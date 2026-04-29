@@ -24,7 +24,7 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 | Project structure | Understand why `app/`, `components/`, `lib/`, `types/`, and `prisma/` exist. | Not started | Connect each folder to its responsibility. |
 | Server and client boundaries | Know when to use Server Components, Client Components, Server Actions, and API routes. | Not started | Important for Next.js App Router. |
 | Data flow | Trace data from database or mock data to page props, components, forms, and UI updates. | Not started | Helps debug and design features. |
-| Auth and security | Understand sessions, current user checks, ownership checks, and safe errors. | Not started | Important before production deployment. |
+| Auth and security | Understand sessions, current user checks, ownership checks, and safe errors. | In progress | Started with the login/register flow and NextAuth session handling. |
 | Database and Prisma | Understand schema models, relations, migrations, generated client, and query helpers. | Not started | Useful for real app data. |
 | API design | Understand route handlers, validation, status codes, and consistent error shapes. | Not started | Helps connect frontend and backend safely. |
 | Architecture decisions | Understand why code is split into pages, reusable components, helpers, and actions. | Not started | Builds senior developer judgment. |
@@ -39,6 +39,14 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Current understanding shown by the user: quizzes should connect to the code or change being discussed, and explanations help improve both coding understanding and future prompts.
 - Added the user's preference that coding-topic questions should include a short preview of relevant project code, such as showing how a function like `signIn` is used, followed by a brief explanation.
 - Added the user's preference for short English corrections during learning sessions, especially to improve technical communication.
+
+### 2026-04-28 - Login/Register Flow
+
+- Reviewed how `/login` and `/register` redirect already-authenticated users away from auth pages.
+- Explained how client forms submit to Server Actions with `useActionState`.
+- Connected the register flow to `registerUser`, password hashing, Prisma user creation, and automatic sign-in.
+- Connected the login flow to NextAuth credentials authorization, password verification, JWT session creation, and protected page access.
+- Reviewed `lib/auth.ts` in more detail: providers, exported helpers, credentials `authorize`, Google user upsert, JWT callback, session callback, and custom auth pages.
 
 ## Quiz History
 
