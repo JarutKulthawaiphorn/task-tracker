@@ -1,20 +1,21 @@
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
-import { promisify } from "util";
+import { createHash } from 'crypto';
+import bcrypt from 'bcryptjs';
 
-const scryptAsync = promisify(scrypt);
+const BCRYPT_ROUNDS = 12;
 
-// Hash a plain-text password using scrypt (no extra packages needed)
-export async function hashPassword(password: string): Promise<string> {
-  const salt = randomBytes(16).toString("hex");
-  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return `${buf.toString("hex")}.${salt}`;
+// bcrypt silently truncates input past 72 bytes, so two long passphrases that
+// share the first 72 bytes would be equivalent. Pre-hashing with SHA-256 and
+// base64-encoding gives bcrypt a fixed 44-char input and lets us safely accept
+// long passphrases.
+function preHash(password: string): string {
+  return createHash('sha256').update(password, 'utf8').digest('base64');
 }
 
-// Compare a plain-text password against a stored hash
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(preHash(password), BCRYPT_ROUNDS);
+}
+
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [hashed, salt] = stored.split(".");
-  if (!hashed || !salt) return false;
-  const hashedBuf = Buffer.from(hashed, "hex");
-  const suppliedBuf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return timingSafeEqual(hashedBuf, suppliedBuf);
+  if (!stored) return false;
+  return bcrypt.compare(preHash(password), stored);
 }

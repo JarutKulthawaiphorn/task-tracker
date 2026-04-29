@@ -65,6 +65,7 @@ export default function LoginForm() {
               placeholder="Password"
               autoComplete="current-password"
               required
+              showPeek
             />
           </div>
 

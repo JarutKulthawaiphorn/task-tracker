@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Icon from './icon';
 import styles from './input-field.module.css';
 
@@ -16,9 +17,10 @@ interface InputFieldProps {
   autoComplete?: string;
   minLength?: number;
   required?: boolean;
+  showPeek?: boolean;
 }
 
-/* Reusable text input with optional leading icon */
+/* Reusable text input with optional leading icon and password peek toggle */
 export default function InputField({
   id,
   placeholder,
@@ -32,7 +34,13 @@ export default function InputField({
   autoComplete,
   minLength,
   required,
+  showPeek,
 }: InputFieldProps) {
+  const [revealed, setRevealed] = useState(false);
+
+  const peekEnabled = Boolean(showPeek && type === 'password');
+  const effectiveType = peekEnabled && revealed ? 'text' : type;
+
   return (
     <div className={styles.wrapper}>
       {icon && (
@@ -42,7 +50,7 @@ export default function InputField({
       )}
       <input
         id={id}
-        type={type}
+        type={effectiveType}
         placeholder={placeholder}
         value={value}
         onChange={onChange}
@@ -51,9 +59,20 @@ export default function InputField({
         autoComplete={autoComplete}
         minLength={minLength}
         required={required}
-        className={`${styles.input} ${icon ? styles.hasIcon : ''}`}
+        className={`${styles.input} ${icon ? styles.hasIcon : ''} ${peekEnabled ? styles.hasPeek : ''}`}
         style={xStyle}
       />
+      {peekEnabled && (
+        <button
+          type="button"
+          className={styles.peekBtn}
+          onClick={() => setRevealed((v) => !v)}
+          aria-label={revealed ? 'Hide password' : 'Show password'}
+          aria-pressed={revealed}
+        >
+          <Icon name={revealed ? 'eyeOff' : 'eye'} size={16} />
+        </button>
+      )}
     </div>
   );
 }

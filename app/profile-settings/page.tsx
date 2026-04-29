@@ -3,19 +3,29 @@ import ProfileSettingsView from './profile-settings-view';
 import { requireAuth } from '@/lib/queries';
 import prisma from '@/lib/prisma';
 
+interface ProfileSettingsPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 /* Profile settings page — fetches current user, passes to client view */
-export default async function ProfileSettingsPage() {
+export default async function ProfileSettingsPage({ searchParams }: ProfileSettingsPageProps) {
   const userId = await requireAuth();
+  const params = await searchParams;
+  const showPasswordSetBanner = params.passwordSet === '1';
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { name: true, email: true, avatarUrl: true },
+    select: { name: true, email: true, avatarUrl: true, passwordHash: true },
   });
+
+  const hasPassword = Boolean(user?.passwordHash);
 
   return (
     <AppShell title="Profile settings">
       <ProfileSettingsView
-        user={user ?? { name: 'User', email: '', avatarUrl: null }}
+        user={user ? { name: user.name, email: user.email, avatarUrl: user.avatarUrl } : { name: 'User', email: '', avatarUrl: null }}
+        hasPassword={hasPassword}
+        showPasswordSetBanner={showPasswordSetBanner}
       />
     </AppShell>
   );

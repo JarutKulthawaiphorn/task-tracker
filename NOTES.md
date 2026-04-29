@@ -297,6 +297,32 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - The `/register` page now checks the current NextAuth session on the server.
 - Logged-in users are redirected to `/dashboard` instead of seeing the register form again.
 
+## Password Peek Toggle + Lucide Icons + Banner UX (Plan 1 polish)
+
+- Added `showPeek` opt-in prop to `components/input-field.tsx`. When `true` and `type="password"`, renders an eye / eye-off button on the right that toggles the input between `password` and `text`. Backward-compatible — existing usages without `showPeek` are unchanged.
+- Applied `showPeek` to all password fields: profile-settings (set + change forms, 5 inputs), login form, register form.
+- Fixed stale rule on register form: bumped `minLength` from 8 to 12, updated placeholder, replaced "letters/numbers/symbols" hint with one matching the new policy.
+- Replaced the hand-rolled SVG paths in `components/icon.tsx` with `lucide-react`. Kept the existing `<Icon name="..." />` wrapper so no call sites changed — adding a new icon now means importing it from lucide-react and adding one line to the `ICONS` map.
+- Refined the "Set password" UX: action redirects to `/profile-settings?passwordSet=1` on success → page re-renders with `hasPassword=true` (form swaps to Change Password) and a green confirmation banner shows above the content. Banner auto-dismisses after 5 seconds and clears the URL param via `router.replace`. Defaults `activeTab` to `'password'` when banner is shown so the user lands on the right tab after redirect.
+- Packages added: `lucide-react`.
+
+## Set / Change Password (Plan 1 of auth hardening)
+
+- Switched password hashing from `scrypt` to **bcrypt** via `bcryptjs` (pure JS, no native build pain on Windows or Vercel).
+- bcrypt has a 72-byte input limit, so `lib/password.ts` SHA-256 pre-hashes the password and base64-encodes it before bcrypt. This safely supports long passphrases.
+- Existing scrypt hashes are **not migrated** — wipe dev users with `npx prisma migrate reset --force` (destructive, requires explicit user run).
+- Added `lib/validate-password.ts` with shared rules: **min 12, max 128 chars**, any characters allowed (spaces, unicode, special chars).
+- Updated `lib/register-user.ts` and `app/register/actions.ts` to use the shared validator (was 8-char min, now 12).
+- Added `lib/set-password.ts` with two flows:
+  - `setPassword` — first-time setup for Google-only users (rejects if password already exists).
+  - `changePassword` — verifies current password, rejects if new === old, updates hash.
+- Added `app/profile-settings/actions.ts` with `setPasswordAction` and `changePasswordAction` Server Actions.
+- Updated `app/profile-settings/page.tsx` to read `passwordHash` and pass `hasPassword: boolean` to the view (the hash itself never reaches the client).
+- Split the Password tab in `profile-settings-view.tsx` into `<SetPasswordForm />` (Google-only users) and `<ChangePasswordForm />` (users with a password). Both use `useActionState`, show error/success messages, and reset on success via `key` prop.
+- Login error message remains generic ("Invalid email or password.") to avoid leaking which emails are registered.
+- **Manual setup needed:** run `npm install` (already done in this branch — adds `bcryptjs` and `@types/bcryptjs`) and `npx prisma migrate reset --force` to wipe old scrypt-format users.
+- Checks: `npx tsc --noEmit` passed. `eslint` on the 8 changed files passed.
+
 ## Learning Session System
 
 - Added `Practice And Learning Rules` updates in `AGENTS.md` so learning sessions use `LEARNING.md`.

@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/password';
+import { validatePassword } from '@/lib/validate-password';
 
 export interface RegisterUserInput {
   name: string;
@@ -27,8 +28,9 @@ export async function registerUser(input: RegisterUserInput): Promise<RegisterUs
     return { ok: false, error: 'name, email and password are required', status: 400 };
   }
 
-  if (input.password.length < 8) {
-    return { ok: false, error: 'Password must be at least 8 characters.', status: 400 };
+  const passwordCheck = validatePassword(input.password);
+  if (!passwordCheck.ok) {
+    return { ok: false, error: passwordCheck.error, status: 400 };
   }
 
   const existing = await prisma.user.findUnique({ where: { email } });

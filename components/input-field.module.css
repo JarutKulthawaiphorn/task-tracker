@@ -30,6 +30,38 @@
   padding-left: 34px;
 }
 
+.input.hasPeek {
+  padding-right: 38px;
+}
+
 .input:focus {
   border-color: var(--primary);
+}
+
+.peekBtn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  padding: 0;
+}
+
+.peekBtn:hover {
+  color: var(--text);
+  background: var(--bg);
+}
+
+.peekBtn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
 }

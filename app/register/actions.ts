@@ -3,6 +3,7 @@
 import { AuthError } from 'next-auth';
 import { signIn } from '@/lib/auth';
 import { registerUser } from '@/lib/register-user';
+import { validatePassword } from '@/lib/validate-password';
 
 export interface RegisterFormState {
   error: string;
@@ -22,8 +23,9 @@ export async function registerAction(
     return { error: 'First name, email and password are required.' };
   }
 
-  if (password.length < 8) {
-    return { error: 'Password must be at least 8 characters.' };
+  const passwordCheck = validatePassword(password);
+  if (!passwordCheck.ok) {
+    return { error: passwordCheck.error };
   }
 
   const result = await registerUser({

@@ -1,11 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState, useActionState } from 'react';
+import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
 import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
+import { setPasswordAction, changePasswordAction } from './actions';
+import type { PasswordFormState } from './actions';
+import { PASSWORD_MIN_LENGTH } from '@/lib/validate-password';
 import styles from './profile-settings.module.css';
 
 type TabId = 'profile' | 'password' | 'notifications';
@@ -18,11 +22,15 @@ interface ProfileUser {
 
 export interface ProfileSettingsViewProps {
   user: ProfileUser;
+  hasPassword: boolean;
+  showPasswordSetBanner: boolean;
 }
 
+const initialPasswordState: PasswordFormState = { error: '', success: '' };
+
 /* Client-side tab switcher for profile settings */
-export default function ProfileSettingsView({ user }: ProfileSettingsViewProps) {
-  const [activeTab, setActiveTab] = useState<TabId>('profile');
+export default function ProfileSettingsView({ user, hasPassword, showPasswordSetBanner }: ProfileSettingsViewProps) {
+  const [activeTab, setActiveTab] = useState<TabId>(showPasswordSetBanner ? 'password' : 'profile');
 
   const tabs: { id: TabId; label: string; icon: string }[] = [
     { id: 'profile',       label: 'Profile',       icon: 'user' },
@@ -48,10 +56,41 @@ export default function ProfileSettingsView({ user }: ProfileSettingsViewProps) 
 
       {/* Content */}
       <div className={styles.content}>
+        {showPasswordSetBanner && <PasswordSetBanner />}
         {activeTab === 'profile'       && <ProfileTab user={user} />}
-        {activeTab === 'password'      && <PasswordTab />}
+        {activeTab === 'password'      && <PasswordTab hasPassword={hasPassword} />}
         {activeTab === 'notifications' && <NotificationsTab />}
       </div>
+    </div>
+  );
+}
+
+/* Auto-dismissing confirmation banner shown after first-time password setup */
+function PasswordSetBanner() {
+  const router = useRouter();
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setVisible(false);
+      router.replace('/profile-settings');
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [router]);
+
+  function handleClose() {
+    setVisible(false);
+    router.replace('/profile-settings');
+  }
+
+  if (!visible) return null;
+
+  return (
+    <div className={styles.banner} role="status">
+      <span>Your password has been set. You can now sign in with email and password.</span>
+      <button className={styles.bannerClose} onClick={handleClose} aria-label="Dismiss">
+        ×
+      </button>
     </div>
   );
 }
@@ -115,18 +154,99 @@ function ProfileTab({ user }: { user: ProfileUser }) {
   );
 }
 
-/* Password tab content */
-function PasswordTab() {
+/* Password tab — chooses set vs. change form based on whether the user already has a password */
+function PasswordTab({ hasPassword }: { hasPassword: boolean }) {
+  return hasPassword ? <ChangePasswordForm /> : <SetPasswordForm />;
+}
+
+/* First-time password setup for Google-only accounts */
+function SetPasswordForm() {
+  const [state, formAction, pending] = useActionState(setPasswordAction, initialPasswordState);
+
+  return (
+    <SettingSection
+      title="Set a password"
+      description="You signed up with Google. Set a password so you can also sign in with email and password."
+    >
+      {state.error && <p className={styles.error}>{state.error}</p>}
+
+      <form action={formAction}>
+        <SettingField label="New password" hint={`At least ${PASSWORD_MIN_LENGTH} characters.`}>
+          <InputField
+            type="password"
+            name="newPassword"
+            placeholder="••••••••••••"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+            required
+            showPeek
+          />
+        </SettingField>
+        <SettingField label="Confirm new password">
+          <InputField
+            type="password"
+            name="confirmPassword"
+            placeholder="••••••••••••"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+            required
+            showPeek
+          />
+        </SettingField>
+        <div className={styles.actions}>
+          <Btn type="submit" disabled={pending}>{pending ? 'Saving...' : 'Set password'}</Btn>
+        </div>
+      </form>
+    </SettingSection>
+  );
+}
+
+/* Change password for users who already have one */
+function ChangePasswordForm() {
+  const [state, formAction, pending] = useActionState(changePasswordAction, initialPasswordState);
+
   return (
     <SettingSection title="Change password">
-      {(['Current password', 'New password', 'Confirm new password'] as const).map((label) => (
-        <SettingField key={label} label={label}>
-          <InputField type="password" placeholder="••••••••" onChange={() => {}} />
+      {state.error && <p className={styles.error}>{state.error}</p>}
+      {state.success && <p className={styles.success}>{state.success}</p>}
+
+      <form action={formAction} key={state.success ? 'change-done' : 'change'}>
+        <SettingField label="Current password">
+          <InputField
+            type="password"
+            name="currentPassword"
+            placeholder="••••••••••••"
+            autoComplete="current-password"
+            required
+            showPeek
+          />
         </SettingField>
-      ))}
-      <div className={styles.actions}>
-        <Btn>Update password</Btn>
-      </div>
+        <SettingField label="New password" hint={`At least ${PASSWORD_MIN_LENGTH} characters. Must differ from current.`}>
+          <InputField
+            type="password"
+            name="newPassword"
+            placeholder="••••••••••••"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+            required
+            showPeek
+          />
+        </SettingField>
+        <SettingField label="Confirm new password">
+          <InputField
+            type="password"
+            name="confirmPassword"
+            placeholder="••••••••••••"
+            autoComplete="new-password"
+            minLength={PASSWORD_MIN_LENGTH}
+            required
+            showPeek
+          />
+        </SettingField>
+        <div className={styles.actions}>
+          <Btn type="submit" disabled={pending}>{pending ? 'Updating...' : 'Update password'}</Btn>
+        </div>
+      </form>
     </SettingSection>
   );
 }

@@ -6,6 +6,7 @@ import { signIn } from 'next-auth/react';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
+import { PASSWORD_MIN_LENGTH } from '@/lib/validate-password';
 import { registerAction } from './actions';
 import type { RegisterFormState } from './actions';
 import styles from './register.module.css';
@@ -93,12 +94,13 @@ export default function RegisterForm() {
               id="password"
               name="password"
               type="password"
-              placeholder="Min. 8 characters"
+              placeholder={`Min. ${PASSWORD_MIN_LENGTH} characters`}
               autoComplete="new-password"
-              minLength={8}
+              minLength={PASSWORD_MIN_LENGTH}
               required
+              showPeek
             />
-            <p className={styles.hint}>Use a mix of letters, numbers, and symbols.</p>
+            <p className={styles.hint}>Long passphrases are welcome — letters, numbers, symbols, spaces all allowed.</p>
           </div>
 
           <Btn type="submit" disabled={pending} className={styles.submitBtn}>
