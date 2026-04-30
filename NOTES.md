@@ -297,6 +297,79 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - The `/register` page now checks the current NextAuth session on the server.
 - Logged-in users are redirected to `/dashboard` instead of seeing the register form again.
 
+## Resend Action UX + Timing Mitigation
+
+- `app/verify-email/resend/actions.ts` now returns a specific error `"This email is already verified. Please sign in to continue."` when the email belongs to an already-verified user. Other skip cases (no user, google-only) keep the generic success message to avoid email enumeration.
+- Added a 500ms minimum-response-time pad using a `try/finally` block so every code path (including early returns and thrown errors) is guaranteed to wait the same minimum before responding. This prevents timing-based enumeration where an attacker could otherwise infer "fast = no user, slow = real email send".
+
+## Resend Provider Implementation (Plan 3 step 8)
+
+- Installed `resend` SDK.
+- Implemented `sendViaResend` in `lib/email/send-email.ts`. Reads `RESEND_API_KEY` from env, returns a clear error if missing.
+- `from` resolution order: `options.from` (per-call override) → `process.env.EMAIL_FROM` → `onboarding@resend.dev` (Resend's shared sandbox sender, works without DNS setup).
+
+**Required env vars to actually send real email:**
+- `EMAIL_PROVIDER="resend"` — switches the abstraction to the Resend path.
+- `RESEND_API_KEY="re_..."` — get from https://resend.com (free tier ~100 emails/day, no credit card).
+- `EMAIL_FROM` — optional. Use `onboarding@resend.dev` for testing without a verified domain. For production with your own domain, verify it in the Resend dashboard first, then set e.g. `EMAIL_FROM="noreply@yourdomain.com"`.
+
+**Restart the dev server after changing `.env`** — Next.js caches env vars at startup.
+
+## Email Verification End-to-End Flow (Plan 3 steps 4–7)
+
+**Register flow (step 4)**
+- `lib/register-user.ts` now calls `sendVerificationEmail` after creating the user. If the email send fails, registration still succeeds — the failure is logged and the user can request a resend later.
+- `app/register/actions.ts` no longer auto-signs the user in. On success, it redirects to `/verify-email`.
+- New page `app/verify-email/page.tsx` — the "check your inbox" landing card with a link to resend.
+- New stylesheet `app/verify-email/verify-email.module.css` (shared by `/verify`, `/verify-email`, `/verify-email/resend`).
+
+**Verify page (step 5)**
+- New page `app/verify/page.tsx` — reads `?token=` from the URL, calls `consumeVerificationToken`, shows success or error card. On success the user is invited to sign in. On failure they get a link to request a new verification email.
+
+**Block login when unverified (step 6)**
+- `lib/auth.ts`:
+  - `Credentials.authorize` now throws `EmailNotVerifiedError extends CredentialsSignin` (with `code = 'email_not_verified'`) when the password is correct but `user.emailVerified` is null.
+  - Google JWT callback sets `emailVerified` for new users and preserves the existing timestamp on subsequent sign-ins (Google has already verified the address for us).
+- `app/login/actions.ts` catches `CredentialsSignin` with the `email_not_verified` code and shows the specific message; falls back to the generic "Invalid email or password." for everything else.
+- `app/login/login-form.tsx` reads either `?code=` or `?error=` from the URL via a small `mapUrlError` helper.
+
+**Resend verification (step 7)**
+- New `app/verify-email/resend/page.tsx`, `resend-form.tsx`, and `actions.ts`.
+- The Server Action returns the **same generic success message** regardless of whether the email is registered, to avoid email enumeration.
+- Email is only re-sent if the user exists, has a password (registered with credentials), and is not yet verified.
+
+**Manual setup**
+- No new env vars required for dev — the `console` email provider prints the verification link to the server console.
+- Optional env vars: `APP_URL` (default `http://localhost:3000`), `EMAIL_PROVIDER` (default `console`), `EMAIL_FROM`, `RESEND_API_KEY` (only when going production).
+
+## Email Verification Token Logic (Plan 3 step 3)
+
+- Added `lib/email/templates/verify-email.ts` — pure template builder. Takes `{ name, verifyUrl, expiresAt }`, returns `{ subject, text, html }`. HTML escapes user-supplied name to prevent injection in the email body.
+- Added `lib/email/verification.ts`:
+  - `createVerificationToken(userId)` — generates a 32-byte URL-safe random token, deletes existing tokens for the user inside a transaction, saves a new one with 24h expiry. One valid token per user.
+  - `consumeVerificationToken(token)` — validates token, sets `user.emailVerified = now()`, deletes the token (single use). Expired tokens are cleaned up before returning the error. Returns `{ ok: true, userId } | { ok: false, error }`.
+  - `sendVerificationEmail(userId, email, name)` — convenience wrapper: creates a token, builds the email from the template, calls `sendEmail`. Returns Result.
+- New optional env var: `APP_URL` — base URL for verification links. Defaults to `http://localhost:3000`. Trailing slashes stripped defensively.
+- Tip noticed during this step: after `prisma migrate dev` adds new models, run `npx prisma generate` explicitly if your editor / `tsc` keeps showing "property does not exist on PrismaClient". The migration creates the schema in the DB but the TS client types may need a fresh generate.
+
+## Email Send Abstraction (Plan 3 step 2)
+
+- Added `lib/email/send-email.ts` exposing a single `sendEmail({ to, subject, html, text, from? })` that returns a `Result` shape (`{ ok: true } | { ok: false; error }`).
+- Provider chosen at runtime via `EMAIL_PROVIDER` env var. Defaults to `console` so no env setup is required for local dev.
+- `console` provider pretty-prints the email to the server console with a `[email:console]` prefix and the full text body — testing-friendly per the new AGENTS.md rule.
+- `resend` provider is stubbed to return a clear "not yet implemented" error. The real implementation will land when we move to production, behind the same abstraction (one-file change).
+- New optional env vars (do not need to set yet for dev):
+  - `EMAIL_PROVIDER` — `console` (default) or `resend`.
+  - `EMAIL_FROM` — sender address. Defaults to `dev@local.dev` for console mode.
+  - `RESEND_API_KEY` — only when `EMAIL_PROVIDER=resend`.
+
+## Email Verification Schema (Plan 3 step 1)
+
+- Added `emailVerified DateTime?` field to `User` (null = not verified yet, timestamp = when verified).
+- Added new `EmailVerificationToken` model with `id`, `token` (unique), `userId` (FK with `onDelete: Cascade`), `expiresAt`, `createdAt`. Indexed `userId` for cleanup queries.
+- Migration: `20260429100310_add_email_verification`. Applied via `npx prisma migrate dev --name add_email_verification`.
+- No code changes yet — abstraction, token logic, and UI come in the next steps.
+
 ## Password Peek Toggle + Lucide Icons + Banner UX (Plan 1 polish)
 
 - Added `showPeek` opt-in prop to `components/input-field.tsx`. When `true` and `type="password"`, renders an eye / eye-off button on the right that toggles the input between `password` and `text`. Backward-compatible — existing usages without `showPeek` are unchanged.
