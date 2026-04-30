@@ -29,18 +29,45 @@ enum TaskPriority {
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model User {
-  id           String   @id @default(uuid())
-  name         String
-  email        String   @unique
-  passwordHash String
-  avatarUrl    String?
-  createdAt    DateTime @default(now())
+  id            String    @id @default(uuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  avatarUrl     String?
+  emailVerified DateTime?
+  createdAt     DateTime  @default(now())
 
-  ownedProjects Project[]      @relation("ProjectOwner")
-  createdTasks  Task[]         @relation("TaskCreator")
-  assignedTasks TaskAssignee[]
-  comments      Comment[]
-  activityLogs  ActivityLog[]
+  ownedProjects           Project[]                @relation("ProjectOwner")
+  createdTasks            Task[]                   @relation("TaskCreator")
+  assignedTasks           TaskAssignee[]
+  comments                Comment[]
+  activityLogs            ActivityLog[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+}
+
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Project {
