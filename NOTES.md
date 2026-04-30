@@ -14,6 +14,7 @@ Full UI implementation of the **Taskr** task management app based on the design 
 | `/login` | `app/login/page.tsx` | Login form + Google OAuth button |
 | `/register` | `app/register/page.tsx` | Registration form |
 | `/forgot-password` | `app/forgot-password/page.tsx` | Email reset + success state |
+| `/reset-password` | `app/reset-password/page.tsx` | Token-based password reset form |
 | `/dashboard` | `app/dashboard/page.tsx` | Stats, task table, projects, activity |
 | `/my-tasks` | `app/my-tasks/page.tsx` | Tabbed task table with collapsible sections |
 | `/inbox` | `app/inbox/page.tsx` | Re-exports My Tasks page |
@@ -304,7 +305,7 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 
 ## Resend Provider Implementation (Plan 3 step 8)
 
-- Installed `resend` SDK.
+- Uses Resend's HTTP API through `fetch`; no `resend` package is required in the current `package.json`.
 - Implemented `sendViaResend` in `lib/email/send-email.ts`. Reads `RESEND_API_KEY` from env, returns a clear error if missing.
 - `from` resolution order: `options.from` (per-call override) → `process.env.EMAIL_FROM` → `onboarding@resend.dev` (Resend's shared sandbox sender, works without DNS setup).
 
@@ -356,8 +357,8 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 
 - Added `lib/email/send-email.ts` exposing a single `sendEmail({ to, subject, html, text, from? })` that returns a `Result` shape (`{ ok: true } | { ok: false; error }`).
 - Provider chosen at runtime via `EMAIL_PROVIDER` env var. Defaults to `console` so no env setup is required for local dev.
-- `console` provider pretty-prints the email to the server console with a `[email:console]` prefix and the full text body — testing-friendly per the new AGENTS.md rule.
-- `resend` provider is stubbed to return a clear "not yet implemented" error. The real implementation will land when we move to production, behind the same abstraction (one-file change).
+- `console` provider prints safe metadata only. It does not print full email bodies because reset links contain one-time tokens.
+- `resend` provider sends real email through Resend's HTTP API when `EMAIL_PROVIDER="resend"` and `RESEND_API_KEY` are set.
 - New optional env vars (do not need to set yet for dev):
   - `EMAIL_PROVIDER` — `console` (default) or `resend`.
   - `EMAIL_FROM` — sender address. Defaults to `dev@local.dev` for console mode.
@@ -369,6 +370,22 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Added new `EmailVerificationToken` model with `id`, `token` (unique), `userId` (FK with `onDelete: Cascade`), `expiresAt`, `createdAt`. Indexed `userId` for cleanup queries.
 - Migration: `20260429100310_add_email_verification`. Applied via `npx prisma migrate dev --name add_email_verification`.
 - No code changes yet — abstraction, token logic, and UI come in the next steps.
+
+## Reset Password Flow
+
+- Added `PasswordResetToken` to `prisma/schema.prisma` with `token` unique, `userId` FK, `expiresAt`, and `createdAt`. It uses the same one-token-per-user pattern as email verification, but expires in 1 hour because it can change credentials.
+- Restored missing Plan 3 email-verification migration/schema pieces (`emailVerified`, `EmailVerificationToken`, `20260429100310_add_email_verification`) so local migration history matches the database.
+- Added migration `20260430081648_add_password_reset_tokens` and regenerated Prisma Client.
+- Added `lib/email/password-reset.ts` for token creation, reset email sending, token status checks, one-time token consumption, password hashing, and "new password must differ" validation.
+- Added `lib/email/templates/reset-password.ts` for text/html email content with HTML escaping for user-provided names.
+- Reworked `/forgot-password` to use a Server Action and generic success message, so the UI does not reveal whether an email is registered.
+- Added `/reset-password?token=...` with a Server Component page for token status and a Client Component form using `useActionState`.
+- Console email mode intentionally omits the email body because reset links contain one-time tokens. For real reset emails, set `EMAIL_PROVIDER="resend"` and `RESEND_API_KEY`.
+
+**Manual setup**
+- Migration already applied locally via `npx.cmd prisma migrate dev --name add_password_reset_tokens`.
+- Required for real email sending: `EMAIL_PROVIDER="resend"` and `RESEND_API_KEY`.
+- Optional: `APP_URL` controls the reset-link base URL and defaults to `http://localhost:3000`.
 
 ## Password Peek Toggle + Lucide Icons + Banner UX (Plan 1 polish)
 

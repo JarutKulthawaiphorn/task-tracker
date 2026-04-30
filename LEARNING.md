@@ -24,9 +24,9 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 | Project structure | Understand why `app/`, `components/`, `lib/`, `types/`, and `prisma/` exist. | Not started | Connect each folder to its responsibility. |
 | Server and client boundaries | Know when to use Server Components, Client Components, Server Actions, and API routes. | Not started | Important for Next.js App Router. |
 | Data flow | Trace data from database or mock data to page props, components, forms, and UI updates. | Not started | Helps debug and design features. |
-| Auth and security | Understand sessions, current user checks, ownership checks, and safe errors. | In progress | Started with the login/register flow and NextAuth session handling. |
-| Database and Prisma | Understand schema models, relations, migrations, generated client, and query helpers. | Not started | Useful for real app data. |
-| API design | Understand route handlers, validation, status codes, and consistent error shapes. | Not started | Helps connect frontend and backend safely. |
+| Auth and security | Understand sessions, current user checks, ownership checks, reset tokens, and safe errors. | In progress | Started with login/register and added password reset with generic success messages. |
+| Database and Prisma | Understand schema models, relations, migrations, generated client, and query helpers. | In progress | Password reset added a token table, migration drift cleanup, and Prisma client generation. |
+| API design | Understand route handlers, validation, status codes, and consistent error shapes. | In progress | Server Actions now handle reset request and reset submit with safe form states. |
 | Architecture decisions | Understand why code is split into pages, reusable components, helpers, and actions. | Not started | Builds senior developer judgment. |
 | AI collaboration | Learn how to ask for changes, review plans, check results, and use explanations/quizzes. | In progress | Started by creating this memo and AGENTS.md rules. |
 
@@ -48,12 +48,21 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Connected the login flow to NextAuth credentials authorization, password verification, JWT session creation, and protected page access.
 - Reviewed `lib/auth.ts` in more detail: providers, exported helpers, credentials `authorize`, Google user upsert, JWT callback, session callback, and custom auth pages.
 
+### 2026-04-30 - Reset Password Flow
+
+- Added a password-reset feature using the same core token pattern as email verification: generate a random token, store it with an expiry, email a link, consume it once, then delete it.
+- Practiced email-enumeration safety: `/forgot-password` returns the same success message whether the email exists or not.
+- Practiced Prisma migration workflow: restored the missing Plan 3 email-verification migration to fix drift, added `PasswordResetToken`, ran `prisma migrate dev`, then ran `prisma generate`.
+- Practiced Server Component vs Client Component boundaries: `/reset-password/page.tsx` checks token status on the server, while `reset-password-form.tsx` uses `useActionState` for interactive form state.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |
 |---|---|---|---|---|
 | 2026-04-28 | Practice rules | Why explain what changed and why? | It helps learning and improves future prompts. | Correct |
 | 2026-04-28 | Practice rules | Should quizzes be random theory or connected to the code/change? | Connected to the code/change. | Correct |
+| 2026-04-30 | Reset password security | Why does `/forgot-password` show the same success message even if the email does not exist? | To stop attackers from discovering which emails belong to users. | Correct |
+| 2026-04-30 | Reset password security | Why should the reset token be deleted after one successful password change? | To stop a found or stolen reset link from being reused to change the password again. | Correct |
 
 ## Next Suggested Sessions
 
