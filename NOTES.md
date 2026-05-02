@@ -439,3 +439,13 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 
 - Fixed duplicate React child keys in activity/comment-style lists by changing JSX list render keys to the map index.
 - Scanned UI `.map()` render calls across `app/` and `components/` so mapped children now use index keys instead of values like IDs, labels, action text, or relative time strings.
+
+## Neon Deployment Prep
+
+- Scrubbed `.env.example` so it documents required environment variable names without storing real secrets.
+- Added `DIRECT_URL` to the env template for Prisma CLI migration commands against Neon.
+- Updated `prisma.config.ts` so Prisma CLI prefers `DIRECT_URL` and falls back to `DATABASE_URL`.
+- Added `npm run db:migrate:deploy` as a production-safe migration deploy command.
+- Replaced the default README with project-specific setup notes for local dev, Neon, and Vercel environment variables.
+- Applied the three existing Prisma migrations to the Neon database using the preserved local Neon env values.
+- Security note: because `.env.example` is tracked by Git and previously contained real-looking values, rotate any secrets that were pushed or shared.

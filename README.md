@@ -1,36 +1,84 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Task Tracker
 
-## Getting Started
+A Next.js 16 task tracker using Prisma, PostgreSQL, and NextAuth.
 
-First, run the development server:
+## Local Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Create a local `.env` file from `.env.example`, then replace the placeholder values.
+
+Important: `.env.example` is only a template. Real connection strings, API keys, OAuth secrets, and auth secrets belong in `.env` locally and in your hosting provider's environment variables for production.
+
+3. Start local Postgres if you are using the Docker database:
+
+```bash
+docker compose up -d
+```
+
+4. Apply migrations and generate Prisma Client:
+
+```bash
+npx prisma migrate dev
+npx prisma generate
+```
+
+5. Start the dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Neon Database Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Neon hosts the PostgreSQL database. The Next.js app still runs on a web host such as Vercel.
 
-## Learn More
+Use two Neon connection strings when possible:
 
-To learn more about Next.js, take a look at the following resources:
+- `DATABASE_URL`: pooled Neon connection string for the running app. The hostname usually contains `-pooler`.
+- `DIRECT_URL`: direct Neon connection string for Prisma migration commands.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Both should include `sslmode=require`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+After setting the Neon values in your local `.env`, deploy the existing migrations to Neon:
 
-## Deploy on Vercel
+```bash
+npm run db:migrate:deploy
+npx prisma generate
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Vercel Environment Variables
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+In Vercel, add these under Project Settings -> Environment Variables:
+
+- `DATABASE_URL`
+- `DIRECT_URL`
+- `AUTH_SECRET`
+- `AUTH_URL`
+- `APP_URL`
+- `EMAIL_PROVIDER`
+- `EMAIL_FROM`
+- `RESEND_API_KEY` if `EMAIL_PROVIDER` is `resend`
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` if Google login is enabled
+
+For production:
+
+- `AUTH_URL` should be your deployed site URL.
+- `APP_URL` should be your deployed site URL.
+- `EMAIL_PROVIDER` should usually be `resend` once you want real emails.
+
+After changing Vercel environment variables, redeploy the app.
+
+## Checks
+
+```bash
+npm run typecheck
+npm exec eslint app components lib types -- --max-warnings=0
+npm run build
+```

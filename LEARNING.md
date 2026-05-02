@@ -80,6 +80,14 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced deployment readiness: `.env.example` documents required Vercel variables, `postinstall` runs Prisma generate, and `next build` verifies the app can compile for production.
 - Practiced honest UI: settings controls that are not backed by a database table should be read-only or disabled, not pretend to persist.
 
+### 2026-05-02 - Neon Deployment Prep
+
+- Practiced the difference between a database host and an app host: Neon hosts PostgreSQL, while Vercel or another platform hosts the Next.js app.
+- Practiced secret hygiene: `.env.example` should contain placeholders only; real values belong in ignored local env files or hosting-provider environment variables.
+- Practiced production migration flow: `prisma migrate deploy` applies existing migrations to a production database without creating a new dev migration.
+- Added `DIRECT_URL` as the preferred Prisma CLI connection string, while `DATABASE_URL` stays focused on the running app.
+- Applied the existing migrations to Neon and confirmed the production build still passes.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |
