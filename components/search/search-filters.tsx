@@ -19,9 +19,9 @@ const STATUS_FILTERS: { id: FilterId; label: string }[] = [
 export default function SearchFilters({ activeFilter, onFilterChange }: SearchFiltersProps) {
   return (
     <div className={styles.chips}>
-      {STATUS_FILTERS.map((f) => (
+      {STATUS_FILTERS.map((f, i) => (
         <button
-          key={f.id}
+          key={i}
           onClick={() => onFilterChange(f.id)}
           className={`${styles.chip} ${activeFilter === f.id ? styles.chipActive : ''}`}
         >

@@ -10,5 +10,7 @@ export default async function RegisterPage() {
     redirect('/dashboard');
   }
 
-  return <RegisterForm />;
+  const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+  return <RegisterForm googleAuthEnabled={googleAuthEnabled} />;
 }

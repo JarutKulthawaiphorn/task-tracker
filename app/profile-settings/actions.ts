@@ -4,10 +4,70 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { setPassword, changePassword } from '@/lib/set-password';
+import prisma from '@/lib/prisma';
 
 export interface PasswordFormState {
   error: string;
   success: string;
+}
+
+export interface ProfileFormState {
+  error: string;
+  success: string;
+}
+
+function normalizeAvatarUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+    return url.toString();
+  } catch {
+    return '';
+  }
+}
+
+export async function updateProfileAction(
+  _previousState: ProfileFormState,
+  formData: FormData
+): Promise<ProfileFormState> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: 'You must be logged in.', success: '' };
+  }
+
+  const name = String(formData.get('name') ?? '').trim();
+  const avatarUrl = normalizeAvatarUrl(String(formData.get('avatarUrl') ?? ''));
+
+  if (!name) {
+    return { error: 'Name is required.', success: '' };
+  }
+
+  if (name.length > 80) {
+    return { error: 'Name must be 80 characters or fewer.', success: '' };
+  }
+
+  if (avatarUrl === '') {
+    return { error: 'Avatar URL must start with http:// or https://.', success: '' };
+  }
+
+  try {
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { name, avatarUrl },
+    });
+  } catch (error) {
+    console.error(`[profile] update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return { error: 'Could not update your profile.', success: '' };
+  }
+
+  revalidatePath('/profile-settings');
+  revalidatePath('/dashboard');
+  revalidatePath('/my-tasks');
+  revalidatePath('/project-board');
+  return { error: '', success: 'Profile updated successfully.' };
 }
 
 export async function setPasswordAction(

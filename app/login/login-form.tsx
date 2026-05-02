@@ -12,7 +12,7 @@ import type { LoginFormState } from './actions';
 import styles from './login.module.css';
 
 /* Credentials login form with client-side OAuth button */
-export default function LoginForm() {
+export default function LoginForm({ googleAuthEnabled }: { googleAuthEnabled: boolean }) {
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
   const initialLoginState: LoginFormState = {
@@ -35,8 +35,12 @@ export default function LoginForm() {
           <p className={styles.sub}>Sign in to your workspace</p>
         </div>
 
-        <GoogleBtn label="Continue with Google" />
-        <Divider />
+        {googleAuthEnabled && (
+          <>
+            <GoogleBtn label="Continue with Google" />
+            <Divider />
+          </>
+        )}
 
         {state.error && <p className={styles.error}>{state.error}</p>}
 

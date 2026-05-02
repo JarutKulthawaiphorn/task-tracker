@@ -26,17 +26,17 @@ export default function MyTasksTable({myTasksTableProps}: {myTasksTableProps: My
         <table className={styles.table}>
           <thead>
             <tr className={styles.thead}>
-              {tableHeaders.map((h) => (
-                <th key={h} className={styles.th}>
+              {tableHeaders.map((h, i) => (
+                <th key={i} className={styles.th}>
                   {h}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {myTasksTableProps.map((prop) => {
+            {myTasksTableProps.map((prop, i) => {
               return (
-                <tr key={prop.recentTask.id} className={styles.tr}>
+                <tr key={i} className={styles.tr}>
                   <TaskCell status={prop.recentTask.status} title={prop.recentTask.title} />
                   <ProjectCell project={prop.project} />
                   <PriorityCell priority={prop.recentTask.priority} />

@@ -30,15 +30,15 @@ export default function BoardToolbar({ projectName, view, onViewChange }: BoardT
 
       <div className={styles.toolbarSpacer} />
 
-      {FILTERS.map((f) => (
-        <button key={f} className={styles.filterBtn}>{f}</button>
+      {FILTERS.map((f, i) => (
+        <button key={i} className={styles.filterBtn}>{f}</button>
       ))}
 
       <div className={styles.divider} />
 
-      {VIEW_OPTIONS.map((v) => (
+      {VIEW_OPTIONS.map((v, i) => (
         <button
-          key={v.id}
+          key={i}
           onClick={() => onViewChange(v.id)}
           className={`${styles.viewBtn} ${view === v.id ? styles.viewBtnActive : ''}`}
         >

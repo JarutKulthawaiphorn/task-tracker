@@ -18,9 +18,9 @@ const TABS: { id: WorkspaceTabId; label: string; icon: string }[] = [
 export default function SettingsNav({ activeTab, onTabChange }: SettingsNavProps) {
   return (
     <nav className={styles.subNav}>
-      {TABS.map((tab) => (
+      {TABS.map((tab, i) => (
         <button
-          key={tab.id}
+          key={i}
           onClick={() => onTabChange(tab.id)}
           className={`${styles.subNavItem} ${activeTab === tab.id ? styles.subNavItemActive : ''}`}
         >

@@ -46,7 +46,7 @@ export default function SearchView({ tasks, projects }: SearchViewProps) {
         onOpenTask={setSelectedTask}
       />
       {selectedTask && (
-        <TaskDetailPanel task={selectedTask} onClose={() => setSelectedTask(null)} />
+        <TaskDetailPanel key={selectedTask.id} task={selectedTask} onClose={() => setSelectedTask(null)} />
       )}
     </div>
   );

@@ -1,6 +1,6 @@
 import AppShell from '@/components/app-shell';
 import Icon from '@/components/icon';
-import Btn from '@/components/btn';
+import NewTaskButton from '@/components/tasks/new-task-button';
 import MyTasksView from '@/components/my-tasks/my-tasks-view';
 import { requireAuth, getMyTasks, getProjects, getUsersBasic } from '@/lib/queries';
 import styles from './my-tasks.module.css';
@@ -23,7 +23,7 @@ export default async function MyTasksPage() {
           <button className={styles.groupByBtn}>
             <Icon name="gridDots" size={13} />Group by: Status ▾
           </button>
-          <Btn icon="plus">New task</Btn>
+          <NewTaskButton projects={projects} />
         </>
       }
     >

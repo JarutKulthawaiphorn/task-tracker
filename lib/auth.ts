@@ -4,6 +4,8 @@ import Google from "next-auth/providers/google";
 import prisma from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 
+const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     // Email + password login
@@ -38,11 +40,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
 
-    // Google OAuth
-    Google({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
+    ...(googleAuthEnabled
+      ? [
+          Google({
+            clientId: process.env.GOOGLE_CLIENT_ID!,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+          }),
+        ]
+      : []),
   ],
 
   session: { strategy: "jwt" },
@@ -62,12 +67,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           update: {
             name: profile.name ?? token.name ?? "Google User",
             avatarUrl: (profile as { picture?: string }).picture ?? null,
+            emailVerified: new Date(),
           },
           create: {
             email: profile.email,
             name: profile.name ?? "Google User",
             passwordHash: "",
             avatarUrl: (profile as { picture?: string }).picture ?? null,
+            emailVerified: new Date(),
           },
         });
         token.id = dbUser.id;

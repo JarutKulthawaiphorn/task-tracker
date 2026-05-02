@@ -1,47 +1,50 @@
 'use client';
 
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
+import NewTaskButton from '@/components/tasks/new-task-button';
 import PriorityBadge from '@/components/priority-badge';
 import Icon from '@/components/icon';
-import type { Task } from '@/types';
+import { updateTaskStatusAction } from '@/app/tasks/actions';
+import type { Project, Task, TaskStatus } from '@/types';
 import styles from './board-view.module.css';
 
 export type BoardColumn = {
-  id: string;
+  id: TaskStatus;
   label: string;
   color: string;
   tasks: Task[];
 };
 
 export type BoardViewProps = {
+  project: Project;
   columns: BoardColumn[];
   onOpenTask: (t: Task) => void;
 };
 
-/* Kanban board with columns and task cards */
-export default function BoardView({ columns, onOpenTask }: BoardViewProps) {
+export default function BoardView({ project, columns, onOpenTask }: BoardViewProps) {
   return (
     <div className={styles.board}>
-      {columns.map((col) => (
-        <div key={col.id} className={styles.column}>
+      {columns.map((col, i) => (
+        <div key={i} className={styles.column}>
           <div className={styles.colHeader}>
             <span className={styles.colDot} style={{ background: col.color }} />
             <span className={styles.colLabel}>{col.label}</span>
             <span className={styles.colCount}>{col.tasks.length}</span>
-            <div className={styles.colSpacer} />
-            <button className={styles.colAddBtn}>
-              <Icon name="plus" size={14} />
-            </button>
           </div>
 
           <div className={styles.cards}>
-            {col.tasks.map((task) => (
-              <KanbanCard key={task.id} task={task} onOpen={onOpenTask} />
+            {col.tasks.map((task, taskIndex) => (
+              <KanbanCard key={taskIndex} task={task} onOpen={onOpenTask} />
             ))}
-            <button className={styles.addCard}>
-              <Icon name="plus" size={13} />
-              Add task
-            </button>
+            <NewTaskButton
+              projects={[project]}
+              defaultProjectId={project.id}
+              defaultStatus={col.id}
+              trigger="inline"
+              label="Add task"
+            />
           </div>
         </div>
       ))}
@@ -49,8 +52,19 @@ export default function BoardView({ columns, onOpenTask }: BoardViewProps) {
   );
 }
 
-/* Single Kanban task card */
 function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function moveTask(event: React.MouseEvent<HTMLButtonElement>, status: TaskStatus) {
+    event.stopPropagation();
+
+    startTransition(async () => {
+      const result = await updateTaskStatusAction(task.id, status);
+      if (!result.error) router.refresh();
+    });
+  }
+
   return (
     <div className={styles.card} onClick={() => onOpen(task)}>
       <div className={styles.cardTop}>
@@ -68,7 +82,7 @@ function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void })
       <div className={styles.cardBottom}>
         <div className={styles.cardAssignees}>
           {task.assignees.map((u, i) => (
-            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -6 }}>
+            <div key={i} style={{ marginLeft: i === 0 ? 0 : -6 }}>
               <Avatar name={u.name} avatarUrl={u.avatarUrl} size={20} />
             </div>
           ))}
@@ -80,6 +94,32 @@ function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void })
           <Icon name="calendar" size={11} color={task.overdue ? 'var(--danger)' : 'var(--text-xs)'} />
           {task.dueDate}
         </span>
+      </div>
+      <div className={styles.statusActions}>
+        <button
+          type="button"
+          className={styles.statusButton}
+          onClick={(event) => moveTask(event, 'todo')}
+          disabled={isPending || task.status === 'todo'}
+        >
+          To Do
+        </button>
+        <button
+          type="button"
+          className={styles.statusButton}
+          onClick={(event) => moveTask(event, 'in_progress')}
+          disabled={isPending || task.status === 'in_progress'}
+        >
+          Doing
+        </button>
+        <button
+          type="button"
+          className={styles.statusButton}
+          onClick={(event) => moveTask(event, 'done')}
+          disabled={isPending || task.status === 'done'}
+        >
+          Done
+        </button>
       </div>
     </div>
   );

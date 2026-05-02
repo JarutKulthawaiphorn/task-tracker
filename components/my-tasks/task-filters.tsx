@@ -6,8 +6,8 @@ const FILTERS = ['Status ▾', 'Priority ▾', 'Due date ▾', 'Project ▾', 'A
 export default function TaskFilters() {
   return (
     <div className={styles.filters}>
-      {FILTERS.map((f) => (
-        <button key={f} className={styles.filterBtn}>{f}</button>
+      {FILTERS.map((f, i) => (
+        <button key={i} className={styles.filterBtn}>{f}</button>
       ))}
     </div>
   );

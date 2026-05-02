@@ -11,10 +11,13 @@ export default function ProjectStatus({projects}: {projects: Project[]}) {
           View all →
         </Link>
       </div>
-      {projects.map((p) => {
-        const pct = Math.round((p.doneCount / p.taskCount) * 100);
+      {projects.length === 0 && (
+        <p className={styles.emptyState}>No projects yet.</p>
+      )}
+      {projects.map((p, i) => {
+        const pct = p.taskCount === 0 ? 0 : Math.round((p.doneCount / p.taskCount) * 100);
         return (
-          <Link key={p.id} href="/project-board" className={styles.projectRow}>
+          <Link key={i} href={`/project-board?id=${p.id}`} className={styles.projectRow}>
             <div
               className={styles.projectIcon}
               style={{ background: p.color + "20" }}

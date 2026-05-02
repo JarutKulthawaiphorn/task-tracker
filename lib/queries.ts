@@ -61,7 +61,7 @@ type RawTask = {
   projectId: string;
   assignees: { user: { id: string; name: string; avatarUrl: string | null } }[];
   subtasks?: { id: string; title: string; status: string }[];
-  comments?: { authorId: string; body: string; createdAt: Date }[];
+  comments?: { id: string; authorId: string; body: string; createdAt: Date }[];
   activityLogs?: { actorId: string; action: string; createdAt: Date }[];
 };
 
@@ -82,10 +82,12 @@ function toTask(t: RawTask): Task {
     overdue: t.dueDate != null && t.dueDate < now && t.status !== "done",
     description: t.description ?? "",
     subtasks: (t.subtasks ?? []).map((s) => ({
+      id: s.id,
       text: s.title,
       done: s.status === "done",
     })),
     comments: (t.comments ?? []).map((c) => ({
+      id: c.id,
       user: c.authorId,
       text: c.body,
       time: formatRelative(c.createdAt),
@@ -123,7 +125,7 @@ function toProject(p: RawProject): Project {
 const TASK_INCLUDES = {
   assignees: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },
   subtasks: { select: { id: true, title: true, status: true } },
-  comments: { select: { authorId: true, body: true, createdAt: true }, orderBy: { createdAt: "asc" as const } },
+  comments: { select: { id: true, authorId: true, body: true, createdAt: true }, orderBy: { createdAt: "asc" as const } },
   activityLogs: { select: { actorId: true, action: true, createdAt: true }, orderBy: { createdAt: "desc" as const } },
 };
 
@@ -247,9 +249,10 @@ export async function getRecentActivity(userId: string): Promise<RecentActivityT
   }));
 }
 
-// All users (for workspace settings and assignee lookups)
-export async function getAllUsers(): Promise<User[]> {
+// Current solo workspace members. This app does not have a Workspace model yet.
+export async function getWorkspaceUsers(userId: string): Promise<User[]> {
   const rows = await prisma.user.findMany({
+    where: { id: userId },
     select: { id: true, name: true, email: true, avatarUrl: true },
     orderBy: { name: "asc" },
   });
@@ -259,7 +262,7 @@ export async function getAllUsers(): Promise<User[]> {
     initials: getInitials(u.name),
     color: nameToColor(u.name),
     email: u.email,
-    role: "member",
+    role: "owner",
   }));
 }
 

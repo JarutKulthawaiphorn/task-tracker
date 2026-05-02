@@ -1,12 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
+import NewTaskButton from '@/components/tasks/new-task-button';
 import PriorityBadge from '@/components/priority-badge';
 import StatusBadge from '@/components/status-badge';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
-import type { Task, Project } from '@/types';
+import { updateTaskStatusAction } from '@/app/tasks/actions';
+import type { Task, Project, TaskStatus } from '@/types';
 import styles from './task-table.module.css';
 
 export type TaskTableProps = {
@@ -14,23 +17,17 @@ export type TaskTableProps = {
   done: Task[];
   projects: Project[];
   onOpenTask: (t: Task) => void;
-  newTaskText: string;
-  onNewTaskTextChange: (text: string) => void;
 };
 
-/* Resolve project by id from the projects list */
 function findProject(projects: Project[], id: string): Project | null {
   return projects.find((p) => p.id === id) ?? null;
 }
 
-/* Full task table with collapsible sections and quick-add row */
 export default function TaskTable({
   open,
   done,
   projects,
   onOpenTask,
-  newTaskText,
-  onNewTaskTextChange,
 }: TaskTableProps) {
   return (
     <div className={styles.tableWrap}>
@@ -49,36 +46,27 @@ export default function TaskTable({
         </thead>
         <tbody>
           <SectionHeader label="Open" count={open.length} defaultOpen />
-          {open.map((task) => (
+          {open.map((task, i) => (
             <TaskRow
-              key={task.id}
+              key={i}
               task={task}
               project={findProject(projects, task.project)}
               onOpen={onOpenTask}
             />
           ))}
 
-          {/* Quick-add row */}
           <tr>
             <td colSpan={8} className={styles.quickAddCell}>
-              <div className={styles.quickAdd}>
-                <Icon name="plus" size={14} />
-                <input
-                  placeholder="Add a task…"
-                  value={newTaskText}
-                  onChange={(e) => onNewTaskTextChange(e.target.value)}
-                  className={styles.quickAddInput}
-                />
-              </div>
+              <NewTaskButton projects={projects} trigger="inline" label="Add a task" />
             </td>
           </tr>
 
           {done.length > 0 && (
             <>
               <SectionHeader label="Completed" count={done.length} defaultOpen={false} />
-              {done.map((task) => (
+              {done.map((task, i) => (
                 <TaskRow
-                  key={task.id}
+                  key={i}
                   task={task}
                   project={findProject(projects, task.project)}
                   onOpen={onOpenTask}
@@ -92,7 +80,6 @@ export default function TaskTable({
   );
 }
 
-/* Table column header */
 function ColHeader({ children, width }: { children: React.ReactNode; width?: string }) {
   return (
     <th className={styles.th} style={{ width }}>
@@ -101,9 +88,9 @@ function ColHeader({ children, width }: { children: React.ReactNode; width?: str
   );
 }
 
-/* Collapsible section header row */
 function SectionHeader({ label, count, defaultOpen }: { label: string; count: number; defaultOpen: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
+
   return (
     <tr>
       <td colSpan={8} className={styles.sectionHeaderCell}>
@@ -122,9 +109,20 @@ function SectionHeader({ label, count, defaultOpen }: { label: string; count: nu
   );
 }
 
-/* A single task row — receives resolved project as prop */
 function TaskRow({ task, project, onOpen }: { task: Task; project: Project | null; onOpen: (t: Task) => void }) {
   const [hovered, setHovered] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function toggleDone(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    const nextStatus: TaskStatus = task.status === 'done' ? 'todo' : 'done';
+
+    startTransition(async () => {
+      const result = await updateTaskStatusAction(task.id, nextStatus);
+      if (!result.error) router.refresh();
+    });
+  }
 
   return (
     <tr
@@ -137,16 +135,20 @@ function TaskRow({ task, project, onOpen }: { task: Task; project: Project | nul
       }}
     >
       <td className={styles.tdCheck}>
-        <div
+        <button
+          type="button"
           className={styles.checkbox}
           style={{
             borderColor: task.status === 'done' ? 'var(--success)' : 'var(--border)',
             background: task.status === 'done' ? 'var(--success)' : 'transparent',
+            opacity: isPending ? 0.5 : 1,
           }}
-          onClick={(e) => e.stopPropagation()}
+          onClick={toggleDone}
+          disabled={isPending}
+          aria-label={task.status === 'done' ? 'Mark task open' : 'Mark task done'}
         >
           {task.status === 'done' && <Icon name="check" size={10} color="#fff" />}
-        </div>
+        </button>
       </td>
       <td className={styles.tdTask}>
         <div className={styles.taskCell}>
@@ -186,7 +188,7 @@ function TaskRow({ task, project, onOpen }: { task: Task; project: Project | nul
       <td className={styles.td}>
         <div className={styles.assignees}>
           {task.assignees.map((u, i) => (
-            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -5 }}>
+            <div key={i} style={{ marginLeft: i === 0 ? 0 : -5 }}>
               <Avatar name={u.name} avatarUrl={u.avatarUrl} size={22} />
             </div>
           ))}

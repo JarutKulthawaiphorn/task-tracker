@@ -33,7 +33,7 @@ export default function ProjectBoardView({ project, tasks, users }: ProjectBoard
       <BoardToolbar projectName={project.name} view={view} onViewChange={setView} />
 
       {view === 'board' && (
-        <BoardView columns={columns} onOpenTask={setSelectedTask} />
+        <BoardView project={project} columns={columns} onOpenTask={setSelectedTask} />
       )}
       {view === 'list' && (
         <ListView tasks={projectTasks} onOpenTask={setSelectedTask} />
@@ -47,6 +47,7 @@ export default function ProjectBoardView({ project, tasks, users }: ProjectBoard
 
       {selectedTask && (
         <TaskDetailPanel
+          key={selectedTask.id}
           task={selectedTask}
           onClose={() => setSelectedTask(null)}
           projects={[project]}

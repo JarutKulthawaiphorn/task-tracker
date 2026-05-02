@@ -14,7 +14,7 @@ import styles from './register.module.css';
 const initialRegisterState: RegisterFormState = { error: '' };
 
 /* Register form creates an account, then signs in on success. */
-export default function RegisterForm() {
+export default function RegisterForm({ googleAuthEnabled }: { googleAuthEnabled: boolean }) {
   const [state, formAction, pending] = useActionState(registerAction, initialRegisterState);
 
   return (
@@ -32,16 +32,20 @@ export default function RegisterForm() {
           <p className={styles.sub}>Start for free, no credit card required</p>
         </div>
 
-        <button
-          className={styles.oauthBtn}
-          onClick={() => signIn('google', { redirectTo: '/dashboard' })}
-          type="button"
-        >
-          <GoogleIcon />
-          Sign up with Google
-        </button>
+        {googleAuthEnabled && (
+          <>
+            <button
+              className={styles.oauthBtn}
+              onClick={() => signIn('google', { redirectTo: '/dashboard' })}
+              type="button"
+            >
+              <GoogleIcon />
+              Sign up with Google
+            </button>
 
-        <Divider />
+            <Divider />
+          </>
+        )}
 
         {state.error && <p className={styles.error}>{state.error}</p>}
 

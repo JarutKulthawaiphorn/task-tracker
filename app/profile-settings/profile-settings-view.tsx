@@ -7,8 +7,8 @@ import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
-import { setPasswordAction, changePasswordAction } from './actions';
-import type { PasswordFormState } from './actions';
+import { setPasswordAction, changePasswordAction, updateProfileAction } from './actions';
+import type { PasswordFormState, ProfileFormState } from './actions';
 import { PASSWORD_MIN_LENGTH } from '@/lib/validate-password';
 import styles from './profile-settings.module.css';
 
@@ -27,6 +27,7 @@ export interface ProfileSettingsViewProps {
 }
 
 const initialPasswordState: PasswordFormState = { error: '', success: '' };
+const initialProfileState: ProfileFormState = { error: '', success: '' };
 
 /* Client-side tab switcher for profile settings */
 export default function ProfileSettingsView({ user, hasPassword, showPasswordSetBanner }: ProfileSettingsViewProps) {
@@ -42,9 +43,9 @@ export default function ProfileSettingsView({ user, hasPassword, showPasswordSet
     <div className={styles.layout}>
       {/* Sub-nav */}
       <nav className={styles.subNav}>
-        {tabs.map((tab) => (
+        {tabs.map((tab, i) => (
           <button
-            key={tab.id}
+            key={i}
             onClick={() => setActiveTab(tab.id)}
             className={`${styles.subNavItem} ${activeTab === tab.id ? styles.subNavItemActive : ''}`}
           >
@@ -89,7 +90,7 @@ function PasswordSetBanner() {
     <div className={styles.banner} role="status">
       <span>Your password has been set. You can now sign in with email and password.</span>
       <button className={styles.bannerClose} onClick={handleClose} aria-label="Dismiss">
-        ×
+        x
       </button>
     </div>
   );
@@ -98,8 +99,9 @@ function PasswordSetBanner() {
 /* Profile tab content */
 function ProfileTab({ user }: { user: ProfileUser }) {
   const [name, setName]   = useState(user.name);
-  const [email, setEmail] = useState(user.email);
+  const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? '');
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [state, formAction, pending] = useActionState(updateProfileAction, initialProfileState);
 
   function handleLogout() {
     setIsSigningOut(true);
@@ -109,32 +111,38 @@ function ProfileTab({ user }: { user: ProfileUser }) {
   return (
     <>
       <SettingSection title="Personal info" description="Update your name, email, and profile picture.">
-        <SettingField label="Profile photo" hint="JPG, PNG or GIF. Max 2MB.">
-          <div className={styles.photoRow}>
-            <Avatar name={user.name} avatarUrl={user.avatarUrl} size={56} />
-            <div>
-              <Btn variant="secondary" size="sm">Upload photo</Btn>
-              <p className={styles.photoHint}>or drag and drop</p>
+        {state.error && <p className={styles.error}>{state.error}</p>}
+        {state.success && <p className={styles.success}>{state.success}</p>}
+        <form action={formAction}>
+          <SettingField label="Profile photo" hint="Paste an image URL for now. File upload can come later.">
+            <div className={styles.photoRow}>
+              <Avatar name={name || user.name} avatarUrl={avatarUrl || null} size={56} />
+              <InputField
+                name="avatarUrl"
+                value={avatarUrl}
+                onChange={(e) => setAvatarUrl(e.target.value)}
+                placeholder="https://example.com/avatar.png"
+                autoComplete="url"
+              />
             </div>
+          </SettingField>
+          <SettingField label="Full name">
+            <InputField
+              name="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              autoComplete="name"
+              required
+            />
+          </SettingField>
+          <SettingField label="Email" hint="Changing email requires a separate verification flow.">
+            <div className={styles.readOnlyValue}>{user.email}</div>
+          </SettingField>
+          <div className={styles.actions}>
+            <Btn type="submit" disabled={pending}>{pending ? 'Saving...' : 'Save changes'}</Btn>
           </div>
-        </SettingField>
-        <SettingField label="Full name">
-          <InputField value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
-        </SettingField>
-        <SettingField label="Email" hint="Changing email requires verification.">
-          <InputField type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@company.com" />
-        </SettingField>
-        <SettingField label="Timezone">
-          <select className={styles.select}>
-            <option>Pacific Time (UTC-8)</option>
-            <option>Eastern Time (UTC-5)</option>
-            <option>UTC</option>
-          </select>
-        </SettingField>
-        <div className={styles.actions}>
-          <Btn>Save changes</Btn>
-          <Btn variant="secondary">Cancel</Btn>
-        </div>
+        </form>
       </SettingSection>
 
       <SettingSection title="Account session" description="End your current login session on this device.">
@@ -146,8 +154,8 @@ function ProfileTab({ user }: { user: ProfileUser }) {
       </SettingSection>
 
       <SettingSection title="Danger zone">
-        <SettingField label="Delete account" hint="Permanently deletes your account and all data. This cannot be undone.">
-          <Btn variant="danger">Delete account</Btn>
+        <SettingField label="Delete account" hint="Account deletion is not enabled in this MVP deployment.">
+          <Btn variant="danger" disabled>Delete account</Btn>
         </SettingField>
       </SettingSection>
     </>
@@ -175,7 +183,7 @@ function SetPasswordForm() {
           <InputField
             type="password"
             name="newPassword"
-            placeholder="••••••••••••"
+            placeholder="************"
             autoComplete="new-password"
             minLength={PASSWORD_MIN_LENGTH}
             required
@@ -186,7 +194,7 @@ function SetPasswordForm() {
           <InputField
             type="password"
             name="confirmPassword"
-            placeholder="••••••••••••"
+            placeholder="************"
             autoComplete="new-password"
             minLength={PASSWORD_MIN_LENGTH}
             required
@@ -215,7 +223,7 @@ function ChangePasswordForm() {
           <InputField
             type="password"
             name="currentPassword"
-            placeholder="••••••••••••"
+            placeholder="************"
             autoComplete="current-password"
             required
             showPeek
@@ -225,7 +233,7 @@ function ChangePasswordForm() {
           <InputField
             type="password"
             name="newPassword"
-            placeholder="••••••••••••"
+            placeholder="************"
             autoComplete="new-password"
             minLength={PASSWORD_MIN_LENGTH}
             required
@@ -236,7 +244,7 @@ function ChangePasswordForm() {
           <InputField
             type="password"
             name="confirmPassword"
-            placeholder="••••••••••••"
+            placeholder="************"
             autoComplete="new-password"
             minLength={PASSWORD_MIN_LENGTH}
             required
@@ -251,7 +259,7 @@ function ChangePasswordForm() {
   );
 }
 
-/* Notification toggles */
+/* Notification preferences are display-only until a settings table exists. */
 function NotificationsTab() {
   const items = [
     { label: 'Task assigned to me',        defaultOn: true  },
@@ -262,21 +270,23 @@ function NotificationsTab() {
   ];
 
   return (
-    <SettingSection title="Email notifications" description="Choose which emails you'd like to receive.">
-      {items.map((item) => (
-        <NotifToggle key={item.label} label={item.label} defaultOn={item.defaultOn} />
+    <SettingSection title="Email notifications" description="Notification preferences are not persisted in this MVP yet.">
+      {items.map((item, i) => (
+        <NotifToggle key={i} label={item.label} defaultOn={item.defaultOn} disabled />
       ))}
     </SettingSection>
   );
 }
 
 /* Single notification toggle row */
-function NotifToggle({ label, defaultOn }: { label: string; defaultOn: boolean }) {
+function NotifToggle({ label, defaultOn, disabled }: { label: string; defaultOn: boolean; disabled?: boolean }) {
   const [on, setOn] = useState(defaultOn);
   return (
     <div className={styles.notifRow}>
       <span className={styles.notifLabel}>{label}</span>
       <button
+        type="button"
+        disabled={disabled}
         className={styles.toggle}
         style={{ background: on ? 'var(--primary)' : 'var(--border)' }}
         onClick={() => setOn((v) => !v)}

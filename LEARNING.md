@@ -22,8 +22,8 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 |---|---|---|---|
 | Project workflow | Understand how a feature moves from request to plan, files, code, checks, and notes. | Not started | Useful for working with AI as a teammate. |
 | Project structure | Understand why `app/`, `components/`, `lib/`, `types/`, and `prisma/` exist. | Not started | Connect each folder to its responsibility. |
-| Server and client boundaries | Know when to use Server Components, Client Components, Server Actions, and API routes. | Not started | Important for Next.js App Router. |
-| Data flow | Trace data from database or mock data to page props, components, forms, and UI updates. | Not started | Helps debug and design features. |
+| Server and client boundaries | Know when to use Server Components, Client Components, Server Actions, and API routes. | In progress | Practiced why `/projects` can query Prisma from a Server Component without exposing database code to the browser. |
+| Data flow | Trace data from database or mock data to page props, components, forms, and UI updates. | In progress | Practiced with `/projects` and `/dashboard`: session user -> Prisma query helpers -> transformed props -> presentational components. |
 | Auth and security | Understand sessions, current user checks, ownership checks, reset tokens, and safe errors. | In progress | Started with login/register and added password reset with generic success messages. |
 | Database and Prisma | Understand schema models, relations, migrations, generated client, and query helpers. | In progress | Password reset added a token table, migration drift cleanup, and Prisma client generation. |
 | API design | Understand route handlers, validation, status codes, and consistent error shapes. | In progress | Server Actions now handle reset request and reset submit with safe form states. |
@@ -55,6 +55,31 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced Prisma migration workflow: restored the missing Plan 3 email-verification migration to fix drift, added `PasswordResetToken`, ran `prisma migrate dev`, then ran `prisma generate`.
 - Practiced Server Component vs Client Component boundaries: `/reset-password/page.tsx` checks token status on the server, while `reset-password-form.tsx` uses `useActionState` for interactive form state.
 
+### 2026-05-01 - Projects List Database Wiring
+
+- Confirmed `/projects` reads real project data on the server using the signed-in user's session id.
+- Practiced the Server Component boundary: Prisma/database code stays on the server and is not shipped to the browser.
+- Practiced defensive UI math: project progress must handle `taskCount === 0` so the UI does not display `NaN%`.
+
+### 2026-05-01 - Dashboard Database Wiring
+
+- Confirmed `/dashboard` already reads real database data through query helpers for tasks, projects, stats, recent activity, and the current user.
+- Removed an unused mock helper so the project has less confusing old data code.
+- Practiced empty states: real databases can return empty lists, so UI sections should still look intentional.
+
+### 2026-05-01 - Project Creation
+
+- Added the first real project creation flow using a Server Action.
+- Practiced mutation safety: even though the button is in the UI, the server action still checks the session and validates form values.
+- Practiced post-mutation navigation: after creating a project, the app redirects to `/project-board?id=<projectId>`.
+
+### 2026-05-02 - Deployable MVP Wiring
+
+- Added real task mutations with Server Actions: create, status update, priority update, description save, and comment create.
+- Practiced the key fullstack rule for forms: the client can show the form, but the server action must validate input, check the logged-in user, check ownership, write with Prisma, and revalidate pages.
+- Practiced deployment readiness: `.env.example` documents required Vercel variables, `postinstall` runs Prisma generate, and `next build` verifies the app can compile for production.
+- Practiced honest UI: settings controls that are not backed by a database table should be read-only or disabled, not pretend to persist.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |
@@ -63,6 +88,10 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 | 2026-04-28 | Practice rules | Should quizzes be random theory or connected to the code/change? | Connected to the code/change. | Correct |
 | 2026-04-30 | Reset password security | Why does `/forgot-password` show the same success message even if the email does not exist? | To stop attackers from discovering which emails belong to users. | Correct |
 | 2026-04-30 | Reset password security | Why should the reset token be deleted after one successful password change? | To stop a found or stolen reset link from being reused to change the password again. | Correct |
+| 2026-05-01 | Server Component safety | Why can a Server Component safely call a Prisma query helper? | Server Components run on the server, so database code and secrets are not shipped to the client. | Correct |
+| 2026-05-01 | Defensive UI math | Why does `taskCount === 0` need special handling before calculating a percentage? | Dividing by zero makes the percentage invalid, so the UI could show `NaN%`. | Correct |
+| 2026-05-01 | Mock cleanup | Why is it helpful to delete unused mock files once a page is live? | It keeps the project cleaner and avoids confusing old code. | Correct |
+| 2026-05-01 | Empty states | Why should real database UI handle empty lists, even if mock data always had items? | Empty lists are normal for new users starting to use the app. | Correct |
 
 ## Next Suggested Sessions
 

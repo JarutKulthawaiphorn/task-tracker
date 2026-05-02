@@ -1,5 +1,5 @@
 import AppShell from '@/components/app-shell';
-import Btn from '@/components/btn';
+import NewProjectButton from '@/components/projects/new-project-button';
 import ProjectGrid from '@/components/projects/project-grid';
 import { requireAuth, getProjects } from '@/lib/queries';
 
@@ -9,7 +9,7 @@ export default async function ProjectsPage() {
   const projects = await getProjects(userId);
 
   return (
-    <AppShell title="Projects" actions={<Btn icon="plus">New project</Btn>}>
+    <AppShell title="Projects" actions={<NewProjectButton />}>
       <ProjectGrid projects={projects} />
     </AppShell>
   );

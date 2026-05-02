@@ -42,8 +42,8 @@ export default function SearchResults({ query, grouped, isEmpty, noResults, onOp
 
   return (
     <>
-      {grouped.map(({ project, tasks }) => (
-        <div key={project.id} className={styles.group}>
+      {grouped.map(({ project, tasks }, i) => (
+        <div key={i} className={styles.group}>
           <div className={styles.groupHeader}>
             <span className={styles.groupDot} style={{ background: project.color }} />
             <span className={styles.groupName}>{project.name}</span>
@@ -52,7 +52,7 @@ export default function SearchResults({ query, grouped, isEmpty, noResults, onOp
           <div className={styles.resultCard}>
             {tasks.map((task, i) => (
               <div
-                key={task.id}
+                key={i}
                 className={styles.resultRow}
                 style={{ borderBottom: i < tasks.length - 1 ? '1px solid var(--border)' : 'none' }}
                 onClick={() => onOpenTask(task)}
@@ -86,7 +86,7 @@ export default function SearchResults({ query, grouped, isEmpty, noResults, onOp
                 <StatusBadge status={task.status} />
                 <div className={styles.assignees}>
                   {task.assignees.slice(0, 2).map((u, j) => (
-                    <div key={u.id} style={{ marginLeft: j === 0 ? 0 : -5 }}>
+                    <div key={j} style={{ marginLeft: j === 0 ? 0 : -5 }}>
                       <Avatar name={u.name} avatarUrl={u.avatarUrl} size={20} />
                     </div>
                   ))}

@@ -30,11 +30,13 @@ export interface Project {
 }
 
 export interface Subtask {
+  id: string;
   text: string;
   done: boolean;
 }
 
 export interface Comment {
+  id: string;
   user: string;
   text: string;
   time: string;

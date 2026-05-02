@@ -1,11 +1,11 @@
 import AppShell from '@/components/app-shell';
 import WorkspaceSettingsView from '@/components/workspace-settings/workspace-settings-view';
-import { requireAuth, getAllUsers } from '@/lib/queries';
+import { requireAuth, getWorkspaceUsers } from '@/lib/queries';
 
-/* Workspace settings page — fetches real users from DB */
+/* Workspace settings page - fetches the current solo workspace user from DB. */
 export default async function WorkspaceSettingsPage() {
-  await requireAuth();
-  const users = await getAllUsers();
+  const userId = await requireAuth();
+  const users = await getWorkspaceUsers(userId);
 
   return (
     <AppShell title="Workspace settings">

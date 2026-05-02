@@ -46,11 +46,11 @@ export default function Sidebar({ user, projects }: SidebarProps) {
 
       {/* Main nav */}
       <nav className={styles.mainNav}>
-        {mainNav.map((item) => {
+        {mainNav.map((item, i) => {
           const active = pathname === item.href || pathname.startsWith(item.href + '/');
           return (
             <Link
-              key={item.href}
+              key={i}
               href={item.href}
               className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
             >
@@ -70,11 +70,11 @@ export default function Sidebar({ user, projects }: SidebarProps) {
           </Link>
         </div>
 
-        {projects.map((p) => {
+        {projects.map((p, i) => {
           const active = pathname === `/project-board?id=${p.id}`;
           return (
             <Link
-              key={p.id}
+              key={i}
               href={`/project-board?id=${p.id}`}
               className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
             >

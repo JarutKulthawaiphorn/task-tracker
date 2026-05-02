@@ -1,7 +1,7 @@
 import Btn from '@/components/btn';
 import styles from './billing-tab.module.css';
 
-/* Billing plan display for workspace settings */
+/* Billing display for the MVP deployment. */
 export default function BillingTab() {
   return (
     <div className={styles.section}>
@@ -10,11 +10,11 @@ export default function BillingTab() {
       </div>
       <div className={styles.planCard}>
         <div className={styles.planTop}>
-          <div className={styles.planName}>Pro Plan</div>
+          <div className={styles.planName}>Free Plan</div>
           <span className={styles.planBadge}>Active</span>
         </div>
-        <div className={styles.planMeta}>$12/member/month · 4 members · Next billing May 21, 2026</div>
-        <Btn variant="secondary" size="sm">Manage subscription</Btn>
+        <div className={styles.planMeta}>No billing is connected for this MVP deployment.</div>
+        <Btn variant="secondary" size="sm" disabled>Manage subscription</Btn>
       </div>
     </div>
   );

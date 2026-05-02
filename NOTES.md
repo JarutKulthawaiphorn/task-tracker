@@ -420,3 +420,22 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - First tracked learning focus: working with AI coding tools by improving understanding of workflow, structure, patterns, architecture, data flow, auth, APIs, database, and security.
 - Updated the learning-session preference so coding topics should include a short preview of relevant project code or file locations before the explanation.
 - Added a learning preference for gentle English corrections, especially around technical prompts and project communication.
+
+## Deployable MVP Wiring
+
+- Added `app/tasks/actions.ts` for real task mutations: create task, update status, update priority, save description, and add comments. All actions read the current session on the server, validate input, check project/task ownership, write with Prisma, and revalidate affected pages.
+- Added `components/tasks/new-task-button.tsx` and CSS for the shared task creation dialog. It is wired into `/my-tasks` and `/project-board`, including per-column Kanban creation.
+- Updated My Tasks, Project Board, list view, and task detail panel so status toggles, priority changes, descriptions, comments, and subtask completion persist to the database.
+- Updated Profile settings so name/avatar URL saves to the real `User` row. Email remains read-only until an email-change verification flow exists.
+- Made Workspace settings safer for deployment by showing only the current solo workspace user. Invite, billing, notification, and delete-account controls are no longer presented as live persisted features.
+- Removed the fake project-board invite action because project membership/invites are not backed by the current schema.
+- Made Google OAuth optional: if `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are missing, Google providers/buttons are hidden and email/password auth still works.
+- Added `.env.example` with Vercel-ready environment variable names and added `postinstall: prisma generate` plus `typecheck` to `package.json`.
+- Deleted the unused `lib/data.ts` mock data file; pages now use live query helpers/actions instead of mock imports.
+- No Prisma migration needed; this uses the existing schema.
+- Checks: `npx.cmd tsc --noEmit` passed, `npm.cmd exec eslint app components lib types -- --max-warnings=0` passed, and `npm.cmd run build` passed when rerun with permission for Next.js child processes.
+
+## React Key Warning Fix
+
+- Fixed duplicate React child keys in activity/comment-style lists by changing JSX list render keys to the map index.
+- Scanned UI `.map()` render calls across `app/` and `components/` so mapped children now use index keys instead of values like IDs, labels, action text, or relative time strings.

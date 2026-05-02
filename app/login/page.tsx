@@ -11,10 +11,12 @@ export default async function LoginPage() {
     redirect('/dashboard');
   }
 
+  const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
   return (
     // useSearchParams inside LoginForm requires a Suspense boundary.
     <Suspense>
-      <LoginForm />
+      <LoginForm googleAuthEnabled={googleAuthEnabled} />
     </Suspense>
   );
 }

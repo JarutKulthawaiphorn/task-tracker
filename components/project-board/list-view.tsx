@@ -1,10 +1,13 @@
 'use client';
 
+import { useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
 import PriorityBadge from '@/components/priority-badge';
 import StatusBadge from '@/components/status-badge';
 import Icon from '@/components/icon';
-import type { Task } from '@/types';
+import { updateTaskStatusAction } from '@/app/tasks/actions';
+import type { Task, TaskStatus } from '@/types';
 import styles from './list-view.module.css';
 
 export type ListViewProps = {
@@ -12,7 +15,6 @@ export type ListViewProps = {
   onOpenTask: (t: Task) => void;
 };
 
-/* Flat task table for the list view of the project board */
 export default function ListView({ tasks, onOpenTask }: ListViewProps) {
   return (
     <div className={styles.listWrap}>
@@ -25,8 +27,8 @@ export default function ListView({ tasks, onOpenTask }: ListViewProps) {
           </tr>
         </thead>
         <tbody>
-          {tasks.map((task) => (
-            <ListRow key={task.id} task={task} onOpen={onOpenTask} />
+          {tasks.map((task, i) => (
+            <ListRow key={i} task={task} onOpen={onOpenTask} />
           ))}
         </tbody>
       </table>
@@ -34,21 +36,37 @@ export default function ListView({ tasks, onOpenTask }: ListViewProps) {
   );
 }
 
-/* Single list view row */
 function ListRow({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
+
+  function toggleDone(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    const nextStatus: TaskStatus = task.status === 'done' ? 'todo' : 'done';
+
+    startTransition(async () => {
+      const result = await updateTaskStatusAction(task.id, nextStatus);
+      if (!result.error) router.refresh();
+    });
+  }
+
   return (
     <tr className={styles.listTr} onClick={() => onOpen(task)}>
       <td className={styles.listTdCheck}>
-        <div
+        <button
+          type="button"
           className={styles.checkbox}
           style={{
             borderColor: task.status === 'done' ? 'var(--success)' : 'var(--border)',
             background: task.status === 'done' ? 'var(--success)' : 'transparent',
+            opacity: isPending ? 0.5 : 1,
           }}
-          onClick={(e) => e.stopPropagation()}
+          onClick={toggleDone}
+          disabled={isPending}
+          aria-label={task.status === 'done' ? 'Mark task open' : 'Mark task done'}
         >
           {task.status === 'done' && <Icon name="check" size={9} color="#fff" />}
-        </div>
+        </button>
       </td>
       <td
         className={styles.listTd}
@@ -62,7 +80,7 @@ function ListRow({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
       <td className={styles.listTd}>
         <div className={styles.assignees}>
           {task.assignees.map((u, i) => (
-            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -5 }}>
+            <div key={i} style={{ marginLeft: i === 0 ? 0 : -5 }}>
               <Avatar name={u.name} avatarUrl={u.avatarUrl} size={22} />
             </div>
           ))}
@@ -73,7 +91,7 @@ function ListRow({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
         className={styles.listTd}
         style={{ fontSize: 'var(--font-sm)', color: task.overdue ? 'var(--danger)' : 'var(--text-muted)' }}
       >
-        {task.dueDate}{task.overdue ? ' ⚠' : ''}
+        {task.dueDate}{task.overdue ? ' !' : ''}
       </td>
       <td className={styles.listTd}><StatusBadge status={task.status} /></td>
     </tr>

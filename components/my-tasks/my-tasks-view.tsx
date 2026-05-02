@@ -17,7 +17,6 @@ export type MyTasksViewProps = {
 export default function MyTasksView({ tasks, projects, users }: MyTasksViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>('all');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [newTaskText, setNewTaskText] = useState('');
 
   const overdueCount = tasks.filter((t) => t.overdue).length;
 
@@ -47,11 +46,10 @@ export default function MyTasksView({ tasks, projects, users }: MyTasksViewProps
         done={done}
         projects={projects}
         onOpenTask={setSelectedTask}
-        newTaskText={newTaskText}
-        onNewTaskTextChange={setNewTaskText}
       />
       {selectedTask && (
         <TaskDetailPanel
+          key={selectedTask.id}
           task={selectedTask}
           onClose={() => setSelectedTask(null)}
           projects={projects}

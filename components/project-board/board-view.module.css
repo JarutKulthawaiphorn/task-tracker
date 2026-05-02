@@ -104,6 +104,34 @@
   gap: 4px;
 }
 
+.statusActions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.statusButton {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--font-xs);
+  padding: 4px 6px;
+}
+
+.statusButton:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.statusButton:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
 .addCard {
   padding: 8px;
   border: 1.5px dashed var(--border);

@@ -20,9 +20,9 @@ export default function TaskTabs({ activeTab, overdueCount, onTabChange }: TaskT
   return (
     <div className={styles.tabBar}>
       <div className={styles.tabs}>
-        {TAB_LIST.map((tab) => (
+        {TAB_LIST.map((tab, i) => (
           <button
-            key={tab.id}
+            key={i}
             onClick={() => onTabChange(tab.id)}
             className={`${styles.tab} ${activeTab === tab.id ? styles.tabActive : ''}`}
           >

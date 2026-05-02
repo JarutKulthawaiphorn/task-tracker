@@ -119,6 +119,10 @@
   gap: 16px;
 }
 
+.photoRow > div:last-child {
+  flex: 1;
+}
+
 .photoHint {
   font-size: var(--font-xs);
   color: var(--text-xs);
@@ -140,6 +144,16 @@
 
 .select:focus {
   border-color: var(--primary);
+}
+
+.readOnlyValue {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: var(--font-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  background: var(--bg);
 }
 
 /* Save / Cancel */
@@ -218,6 +232,11 @@
   transition: background 0.2s;
   border: none;
   flex-shrink: 0;
+}
+
+.toggle:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
 }
 
 .toggleThumb {

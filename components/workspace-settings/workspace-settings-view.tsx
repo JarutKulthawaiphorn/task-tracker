@@ -15,12 +15,13 @@ export type WorkspaceSettingsViewProps = {
 /* Orchestrates tab state for workspace settings */
 export default function WorkspaceSettingsView({ users }: WorkspaceSettingsViewProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTabId>('general');
+  const currentUser = users[0] ?? null;
 
   return (
     <div className={styles.layout}>
       <SettingsNav activeTab={activeTab} onTabChange={setActiveTab} />
       <div className={styles.content}>
-        {activeTab === 'general'  && <GeneralTab />}
+        {activeTab === 'general'  && <GeneralTab currentUser={currentUser} />}
         {activeTab === 'members'  && <MembersTab users={users} />}
         {activeTab === 'billing'  && <BillingTab />}
       </div>

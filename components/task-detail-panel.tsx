@@ -1,7 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import type { Task, Project, UserBasic } from '@/types';
+import { useActionState, useEffect, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import type { Task, Project, TaskPriority, TaskStatus, UserBasic } from '@/types';
+import {
+  addTaskCommentAction,
+  updateTaskDescriptionAction,
+  updateTaskPriorityAction,
+  updateTaskStatusAction,
+  type CommentFormState,
+  type TaskFormState,
+} from '@/app/tasks/actions';
 import { PRIORITY_CFG } from './priority-badge';
 import { STATUS_CFG } from './status-badge';
 import Avatar from './avatar';
@@ -16,88 +25,154 @@ interface TaskDetailPanelProps {
   users?: UserBasic[];
 }
 
-/* Slide-out right-side panel showing full task details, subtasks, comments, and activity */
+const initialDescriptionState: TaskFormState = { error: '', success: '' };
+const initialCommentState: CommentFormState = { error: '', comment: null };
+
 export default function TaskDetailPanel({ task, onClose, projects = [], users = [] }: TaskDetailPanelProps) {
-  const [comment, setComment] = useState('');
+  const router = useRouter();
+  const [description, setDescription] = useState(task.description);
   const [subtasks, setSubtasks] = useState(task.subtasks ?? []);
+  const [isFieldPending, startFieldTransition] = useTransition();
+  const [descriptionState, descriptionAction, descriptionPending] = useActionState(
+    updateTaskDescriptionAction,
+    initialDescriptionState
+  );
+  const [commentState, commentAction, commentPending] = useActionState(
+    addTaskCommentAction,
+    initialCommentState
+  );
 
   const proj = projects.find((p) => p.id === task.project);
   const pCfg = PRIORITY_CFG[task.priority];
   const sCfg = STATUS_CFG[task.status] ?? STATUS_CFG.todo;
+  const displayedComments =
+    commentState.comment && !task.comments.some((item) => item.id === commentState.comment?.id)
+      ? [...task.comments, commentState.comment]
+      : task.comments;
 
-  /* Resolve a user by ID from the users prop */
+  useEffect(() => {
+    if (!descriptionState.success) return;
+    router.refresh();
+  }, [descriptionState.success, router]);
+
+  useEffect(() => {
+    if (!commentState.comment) return;
+    router.refresh();
+  }, [commentState.comment, router]);
+
   function resolveUser(id: string): UserBasic {
     return users.find((u) => u.id === id) ?? { id, name: id, avatarUrl: null };
   }
 
-  /* Toggle a single subtask's done state */
-  const toggleSubtask = (index: number) => {
-    setSubtasks((prev) =>
-      prev.map((x, j) => (j === index ? { ...x, done: !x.done } : x))
+  function handleStatusChange(status: TaskStatus) {
+    startFieldTransition(async () => {
+      const result = await updateTaskStatusAction(task.id, status);
+      if (!result.error) router.refresh();
+    });
+  }
+
+  function handlePriorityChange(priority: TaskPriority) {
+    startFieldTransition(async () => {
+      const result = await updateTaskPriorityAction(task.id, priority);
+      if (!result.error) router.refresh();
+    });
+  }
+
+  function toggleSubtask(subtaskId: string, done: boolean) {
+    setSubtasks((current) =>
+      current.map((subtask) => (subtask.id === subtaskId ? { ...subtask, done: !done } : subtask))
     );
-  };
+
+    startFieldTransition(async () => {
+      const result = await updateTaskStatusAction(subtaskId, done ? 'todo' : 'done');
+      if (!result.error) router.refresh();
+    });
+  }
 
   return (
     <div className={styles.overlay}>
       <div className={styles.backdrop} onClick={onClose} />
       <div className={styles.panel}>
-        {/* Header */}
         <div className={styles.header}>
           <div className={styles.headerTitle}>{task.title}</div>
-          <Btn variant="ghost" size="sm" icon="external">Open</Btn>
-          <button className={styles.closeBtn} onClick={onClose}>
+          <button className={styles.closeBtn} onClick={onClose} aria-label="Close">
             <Icon name="x" size={18} />
           </button>
         </div>
 
         <div className={styles.body}>
-          {/* Fields block */}
           <div className={styles.fields}>
             <FieldRow label="Status">
-              <span className={styles.pill} style={{ background: sCfg.bg, color: sCfg.color }}>
-                {sCfg.label} ▾
-              </span>
+              <select
+                className={styles.selectPill}
+                value={task.status}
+                onChange={(event) => handleStatusChange(event.target.value as TaskStatus)}
+                disabled={isFieldPending}
+                style={{ background: sCfg.bg, color: sCfg.color }}
+              >
+                <option value="todo">To Do</option>
+                <option value="in_progress">In Progress</option>
+                <option value="done">Done</option>
+                <option value="archived">Archived</option>
+              </select>
             </FieldRow>
             <FieldRow label="Priority">
-              <span className={styles.pill} style={{ background: pCfg.bg, color: pCfg.color }}>
-                {pCfg.label} ▾
-              </span>
+              <select
+                className={styles.selectPill}
+                value={task.priority}
+                onChange={(event) => handlePriorityChange(event.target.value as TaskPriority)}
+                disabled={isFieldPending}
+                style={{ background: pCfg.bg, color: pCfg.color }}
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
             </FieldRow>
             <FieldRow label="Due date">
               <span className={styles.dueDate} style={{ color: task.overdue ? 'var(--danger)' : 'var(--text)' }}>
                 <Icon name="calendar" size={13} color={task.overdue ? 'var(--danger)' : 'var(--text-muted)'} />
-                {task.dueDate}{task.overdue ? ' — Overdue' : ''}
+                {task.dueDate}{task.overdue ? ' - Overdue' : ''}
               </span>
             </FieldRow>
             <FieldRow label="Assignees">
               <div className={styles.assignees}>
-                {task.assignees.map((u) => (
-                  <Avatar key={u.id} name={u.name} avatarUrl={u.avatarUrl} size={24} />
+                {task.assignees.map((u, i) => (
+                  <Avatar key={i} name={u.name} avatarUrl={u.avatarUrl} size={24} />
                 ))}
-                <button className={styles.addAssignee}>
-                  <Icon name="plus" size={12} />
-                </button>
               </div>
             </FieldRow>
             <FieldRow label="Project">
               <div className={styles.projectRow}>
                 {proj && <span className={styles.projectDot} style={{ background: proj.color }} />}
-                <span className={styles.projectName}>{proj?.name ?? '—'}</span>
+                <span className={styles.projectName}>{proj?.name ?? '-'}</span>
               </div>
             </FieldRow>
           </div>
 
-          {/* Description */}
           <div className={styles.section}>
             <div className={styles.sectionTitle}>Description</div>
-            <textarea
-              defaultValue={task.description}
-              placeholder="Add a description…"
-              className={styles.description}
-            />
+            {descriptionState.error && <p className={styles.error}>{descriptionState.error}</p>}
+            {descriptionState.success && <p className={styles.success}>{descriptionState.success}</p>}
+            <form action={descriptionAction}>
+              <input type="hidden" name="taskId" value={task.id} />
+              <textarea
+                name="description"
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Add a description..."
+                className={styles.description}
+                maxLength={1000}
+              />
+              <div className={styles.sectionActions}>
+                <Btn type="submit" size="sm" variant="secondary" disabled={descriptionPending}>
+                  {descriptionPending ? 'Saving...' : 'Save description'}
+                </Btn>
+              </div>
+            </form>
           </div>
 
-          {/* Subtasks */}
           {subtasks.length > 0 && (
             <div className={styles.section}>
               <div className={styles.sectionTitle}>
@@ -107,8 +182,14 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
                 </span>
               </div>
               {subtasks.map((s, i) => (
-                <div key={i} className={styles.subtaskRow} onClick={() => toggleSubtask(i)}>
-                  <div
+                <button
+                  key={i}
+                  type="button"
+                  className={styles.subtaskRow}
+                  onClick={() => toggleSubtask(s.id, s.done)}
+                  disabled={isFieldPending}
+                >
+                  <span
                     className={styles.checkbox}
                     style={{
                       border: `1.5px solid ${s.done ? 'var(--success)' : 'var(--border)'}`,
@@ -116,7 +197,7 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
                     }}
                   >
                     {s.done && <Icon name="check" size={10} color="#fff" />}
-                  </div>
+                  </span>
                   <span
                     className={styles.subtaskText}
                     style={{
@@ -126,36 +207,37 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
                   >
                     {s.text}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}
 
-          {/* Comments */}
           <div className={styles.section}>
             <div className={styles.sectionTitle}>Comments</div>
-            {task.comments.map((c, i) => {
+            {displayedComments.map((c, i) => {
               const author = resolveUser(c.user);
               return (
                 <CommentItem key={i} user={author} text={c.text} time={c.time} />
               );
             })}
-            <div className={styles.commentComposer}>
+            {commentState.error && <p className={styles.error}>{commentState.error}</p>}
+            <form action={commentAction} className={styles.commentComposer}>
+              <input type="hidden" name="taskId" value={task.id} />
               <div className={styles.composerWrap}>
                 <textarea
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                  placeholder="Add a comment…"
+                  key={commentState.comment?.id ?? task.id}
+                  name="body"
+                  placeholder="Add a comment..."
                   className={styles.composerInput}
+                  maxLength={1000}
                 />
-                <button className={styles.sendBtn}>
+                <button className={styles.sendBtn} disabled={commentPending} aria-label="Send comment">
                   <Icon name="send" size={14} />
                 </button>
               </div>
-            </div>
+            </form>
           </div>
 
-          {/* Activity log */}
           <div className={styles.section} style={{ paddingBottom: 24 }}>
             <div className={styles.sectionTitle}>Activity</div>
             {task.activity.length === 0 && (
@@ -181,7 +263,6 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
   );
 }
 
-/* Label + value row */
 function FieldRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className={styles.fieldRow}>
@@ -191,7 +272,6 @@ function FieldRow({ label, children }: { label: string; children: React.ReactNod
   );
 }
 
-/* Single comment bubble */
 function CommentItem({ user, text, time }: { user: UserBasic; text: string; time: string }) {
   return (
     <div className={styles.comment}>

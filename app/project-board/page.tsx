@@ -1,6 +1,6 @@
 import { redirect } from 'next/navigation';
 import AppShell from '@/components/app-shell';
-import Btn from '@/components/btn';
+import NewTaskButton from '@/components/tasks/new-task-button';
 import ProjectBoardView from '@/components/project-board/project-board-view';
 import { requireAuth, getProjectForUser, getUsersBasic } from '@/lib/queries';
 
@@ -29,10 +29,7 @@ export default async function ProjectBoardPage({
       title={project.name}
       subtitle={project.description}
       actions={
-        <>
-          <Btn variant="secondary" size="sm">Invite</Btn>
-          <Btn icon="plus" size="sm">Add task</Btn>
-        </>
+        <NewTaskButton projects={[project]} defaultProjectId={project.id} size="sm" label="Add task" />
       }
     >
       <ProjectBoardView project={project} tasks={tasks} users={users} />

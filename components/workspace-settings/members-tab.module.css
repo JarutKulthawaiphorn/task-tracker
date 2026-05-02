@@ -17,6 +17,12 @@
   font-weight: 400;
 }
 
+.membersNote {
+  margin: 4px 0 0;
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
 .tableCard {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -90,6 +96,19 @@
   color: var(--text);
   background: var(--surface);
   outline: none;
+}
+
+.rolePill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--font-sm);
+  font-weight: 500;
 }
 
 /* Pending invites */
