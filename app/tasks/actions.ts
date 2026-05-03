@@ -100,32 +100,27 @@ export async function createTaskAction(
   const priority = TASK_PRIORITIES.has(requestedPriority) ? requestedPriority : 'medium';
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const task = await tx.task.create({
-        data: {
-          title,
-          description: description || null,
-          status,
-          priority,
-          dueDate,
-          projectId,
-          creatorId: userId,
+    await prisma.task.create({
+      data: {
+        title,
+        description: description || null,
+        status,
+        priority,
+        dueDate,
+        projectId,
+        creatorId: userId,
+        assignees: {
+          create: { userId },
         },
-        select: { id: true },
-      });
-
-      await tx.taskAssignee.create({
-        data: { taskId: task.id, userId },
-      });
-
-      await tx.activityLog.create({
-        data: {
-          taskId: task.id,
-          actorId: userId,
-          action: 'created this task',
-          metadata: {},
+        activityLogs: {
+          create: {
+            actorId: userId,
+            action: 'created this task',
+            metadata: {},
+          },
         },
-      });
+      },
+      select: { id: true },
     });
   } catch (error) {
     console.error(`[tasks] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);

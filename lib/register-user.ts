@@ -33,16 +33,25 @@ export async function registerUser(input: RegisterUserInput): Promise<RegisterUs
     return { ok: false, error: passwordCheck.error, status: 400 };
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } });
-  if (existing) {
-    return { ok: false, error: 'Email already in use', status: 409 };
+  try {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      return { ok: false, error: 'Email already in use', status: 409 };
+    }
+
+    const passwordHash = await hashPassword(input.password);
+    const user = await prisma.user.create({
+      data: { name, email, passwordHash },
+      select: { id: true, name: true, email: true, createdAt: true },
+    });
+
+    return { ok: true, user };
+  } catch (error) {
+    console.error('Registration failed while creating a user account.', error);
+    return {
+      ok: false,
+      error: 'Registration is temporarily unavailable. Please try again in a few minutes.',
+      status: 503,
+    };
   }
-
-  const passwordHash = await hashPassword(input.password);
-  const user = await prisma.user.create({
-    data: { name, email, passwordHash },
-    select: { id: true, name: true, email: true, createdAt: true },
-  });
-
-  return { ok: true, user };
 }

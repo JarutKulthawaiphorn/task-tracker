@@ -100,6 +100,12 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced date-window logic: "due today" should compare against the start of today and start of tomorrow, not "now plus 24 hours".
 - Practiced bulk-selection UX: a header checkbox can represent none, some, or all visible rows, while row checkboxes still control one task at a time.
 
+### 2026-05-03 - Navigation Performance Debugging
+
+- Practiced the difference between real speed and perceived speed: a route may still wait on server/database work, but `loading.tsx` gives the user immediate feedback instead of leaving the old page frozen.
+- Practiced request waterfalls: if a page fetches its data first and an inner shell fetches sidebar data afterward, navigation waits for both steps in sequence.
+- Changed the app pages so sidebar data loads in parallel with page data, and changed task creation to use one nested Prisma create for related rows after the ownership check.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |

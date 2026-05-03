@@ -522,3 +522,16 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
   npx prisma generate
   ```
 - Schema is `prisma validate`-clean; the migration only changes FK constraints (no data rewrite).
+
+## Register Deployment Error Handling
+
+- Diagnosed the Vercel register failure as a production `DATABASE_URL` problem: the deployed app was trying to reach `127.0.0.1:5432`, which is local-only and not reachable from Vercel.
+- Wrapped the shared `registerUser` database write path in a safe `try/catch`, so database outages return a friendly registration error instead of exposing a raw Prisma failure to the form/API response.
+- No migration needed. The deployment fix is to set Vercel `DATABASE_URL` to the production pooled Postgres URL and redeploy.
+
+## App Navigation Performance Pass
+
+- Added route-level `loading.tsx` fallbacks for the main authenticated pages so client navigation shows an immediate skeleton instead of looking frozen while server data loads.
+- Changed `AppShell` to receive already-fetched sidebar data from each page. Pages now load sidebar data in the same `Promise.all` as their own page data, removing the previous page-data-then-shell-data waterfall.
+- Simplified task creation to use one nested Prisma create for the task, self-assignee row, and activity log after the ownership check.
+- No migration needed.

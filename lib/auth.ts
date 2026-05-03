@@ -7,6 +7,11 @@ import { verifyPassword } from "@/lib/password";
 const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  // Trust whatever host serves the request. Auth.js v5 auto-trusts Vercel
+  // domains via VERCEL_ENV, but refuses arbitrary hosts (e.g. localhost in
+  // production mode) without this opt-in. Safe here because all our auth
+  // callbacks resolve back to the same app, never to a third-party domain.
+  trustHost: true,
   providers: [
     // Email + password login
     Credentials({

@@ -1,0 +1,248 @@
+.shell {
+  display: flex;
+  height: 100vh;
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.sidebar {
+  width: 248px;
+  flex: 0 0 248px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 20px 14px;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-border);
+}
+
+.logoRow,
+.userRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logoMark,
+.avatar {
+  flex: 0 0 auto;
+  border-radius: var(--radius-sm);
+  background: var(--sidebar-border);
+}
+
+.logoMark {
+  width: 28px;
+  height: 28px;
+}
+
+.logoText {
+  width: 72px;
+  height: 14px;
+}
+
+.navList,
+.projectList,
+.sidebarFooter,
+.userLines,
+.sideStack {
+  display: flex;
+  flex-direction: column;
+}
+
+.navList,
+.projectList {
+  gap: 10px;
+}
+
+.sidebarFooter {
+  gap: 14px;
+  margin-top: auto;
+}
+
+.navItem,
+.projectItem,
+.sectionLabel,
+.userLines > div,
+.topbar,
+.titleLine,
+.actionLine,
+.statCard,
+.largePanel,
+.smallPanel,
+.logoText {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,255,255,0.16), rgba(255,255,255,0.08));
+  background-size: 220% 100%;
+  animation: shimmer 1.35s linear infinite;
+}
+
+.navItem,
+.projectItem {
+  height: 34px;
+}
+
+.sectionLabel {
+  width: 84px;
+  height: 10px;
+  margin-bottom: 2px;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+}
+
+.userLines {
+  gap: 6px;
+  width: 132px;
+}
+
+.userLines > div:first-child {
+  height: 10px;
+}
+
+.userLines > div:last-child {
+  width: 82px;
+  height: 8px;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  min-height: 74px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  animation-name: shimmerLight;
+}
+
+.kicker {
+  margin: 0 0 8px;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  font-weight: 600;
+}
+
+.titleLine {
+  width: 180px;
+  height: 20px;
+  background-image: linear-gradient(90deg, #ededf1, #f8f8fb, #ededf1);
+}
+
+.actionLine {
+  width: 104px;
+  height: 34px;
+  background-image: linear-gradient(90deg, #ededf1, #f8f8fb, #ededf1);
+}
+
+.content {
+  flex: 1;
+  overflow: hidden;
+  padding: 24px 28px;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.statCard,
+.largePanel,
+.smallPanel {
+  border: 1px solid var(--border);
+  background-image: linear-gradient(90deg, #ededf1, #f8f8fb, #ededf1);
+  animation-name: shimmerLight;
+}
+
+.statCard {
+  height: 94px;
+}
+
+.bodyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.8fr);
+  gap: 18px;
+}
+
+.largePanel {
+  min-height: 420px;
+}
+
+.sideStack {
+  gap: 18px;
+}
+
+.smallPanel {
+  height: 200px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 220% 0;
+  }
+
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@keyframes shimmerLight {
+  from {
+    background-position: 220% 0;
+  }
+
+  to {
+    background-position: -220% 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .shell {
+    min-height: 100dvh;
+    height: auto;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .sidebar {
+    width: 100%;
+    flex-basis: auto;
+    max-height: 170px;
+    overflow: hidden;
+  }
+
+  .projectList,
+  .sidebarFooter {
+    display: none;
+  }
+
+  .topbar {
+    min-height: 68px;
+    padding: 16px;
+  }
+
+  .content {
+    padding: 16px;
+    overflow: visible;
+  }
+
+  .statGrid,
+  .bodyGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .actionLine {
+    display: none;
+  }
+}

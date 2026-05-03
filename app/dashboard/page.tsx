@@ -4,7 +4,7 @@ import StatPanel from "@/components/dashboard/stat-panel";
 import MyTasksTable, { type MyTasksTableProp } from "@/components/dashboard/my-tasks-table";
 import ProjectStatus from "@/components/dashboard/project-status";
 import NewTaskButton from "@/components/tasks/new-task-button";
-import { requireAuth, getMyTasks, getProjects, getDashboardStats, getRecentActivity } from "@/lib/queries";
+import { requireAuth, getMyTasks, getProjects, getDashboardStats, getRecentActivity, getSidebarData } from "@/lib/queries";
 import prisma from "@/lib/prisma";
 import styles from "./dashboard.module.css";
 
@@ -12,7 +12,8 @@ import styles from "./dashboard.module.css";
 export default async function DashboardPage() {
   const userId = await requireAuth();
 
-  const [tasks, projects, stats, activity, currentUser] = await Promise.all([
+  const [shellData, tasks, projects, stats, activity, currentUser] = await Promise.all([
+    getSidebarData(userId),
     getMyTasks(userId),
     getProjects(userId),
     getDashboardStats(userId),
@@ -38,6 +39,7 @@ export default async function DashboardPage() {
     <AppShell
       title="Dashboard"
       subtitle={todayLabel}
+      shellData={shellData}
       actions={
         <NewTaskButton projects={projects} />
       }
