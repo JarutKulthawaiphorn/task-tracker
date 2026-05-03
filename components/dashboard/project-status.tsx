@@ -2,7 +2,7 @@ import { Project } from "@/types";
 import Link from "next/link";
 import styles from "./project-status.module.css";
 
-export default function ProjectStatus({projects}: {projects: Project[]}) {
+export default function ProjectStatus({ projects }: { projects: Project[] }) {
   return (
     <div className="card">
       <div className="cardHeader">
@@ -11,13 +11,20 @@ export default function ProjectStatus({projects}: {projects: Project[]}) {
           View all →
         </Link>
       </div>
-      {projects.length === 0 && (
-        <p className={styles.emptyState}>No projects yet.</p>
-      )}
+      <div className="p-4.5">
+        {projects.length === 0 && (
+          <p className={styles.emptyState}>No projects yet.</p>
+        )}
+      </div>
       {projects.map((p, i) => {
-        const pct = p.taskCount === 0 ? 0 : Math.round((p.doneCount / p.taskCount) * 100);
+        const pct =
+          p.taskCount === 0 ? 0 : Math.round((p.doneCount / p.taskCount) * 100);
         return (
-          <Link key={i} href={`/project-board?id=${p.id}`} className={styles.projectRow}>
+          <Link
+            key={i}
+            href={`/project-board?id=${p.id}`}
+            className={styles.projectRow}
+          >
             <div
               className={styles.projectIcon}
               style={{ background: p.color + "20" }}

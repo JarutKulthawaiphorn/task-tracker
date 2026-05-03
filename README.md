@@ -75,9 +75,8 @@ Project Settings -> Environment Variables. Required:
 | `AUTH_SECRET` | Generate with `npx auth secret` |
 | `AUTH_URL` | Your production URL, e.g. `https://your-app.vercel.app` |
 | `APP_URL` | Your production URL (used in email links) |
-| `EMAIL_PROVIDER` | `resend` for real email, or `console` for dev stub |
-| `EMAIL_FROM` | Verified sender address |
-| `RESEND_API_KEY` | Resend API key, if `EMAIL_PROVIDER=resend` |
+| `EMAIL_FROM` | Verified sender address (e.g. `noreply@yourdomain.com`). If unset, defaults to `onboarding@resend.dev`, which only delivers to your Resend account owner. |
+| `RESEND_API_KEY` | Resend API key. Required — the app sends all email via Resend. |
 | `CRON_SECRET` | Long random string. Vercel auto-injects `Authorization: Bearer <CRON_SECRET>` when calling cron endpoints, and the route rejects anything else. |
 | `GOOGLE_CLIENT_ID` | Optional — leave blank to hide the Google login button |
 | `GOOGLE_CLIENT_SECRET` | Optional |

@@ -1,3 +1,11 @@
+/* Empty-state message shown when the user has no projects yet.
+   The card wrapper has no padding (project rows pad themselves), so this
+   class supplies its own padding to match the recent-activity card visually. */
+.emptyState {
+  font-size: var(--font-sm);
+  color: var(--text-muted);
+}
+
 /* Project rows in card */
 .projectRow {
   padding: 12px 18px;

@@ -554,3 +554,12 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Credentials login now blocks users whose `emailVerified` is still null and shows a clear "Please verify your email" message.
 - Google sign-in continues to set `emailVerified` because Google has already verified the address.
 - No migration needed; the existing `emailVerified` and `EmailVerificationToken` schema pieces were already present. Production still needs `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` set correctly for real emails.
+
+## Removed EMAIL_PROVIDER — Always Resend
+
+- Dropped the `EMAIL_PROVIDER` switch in `lib/email/send-email.ts`. The `console` dev stub is gone; `sendEmail` now always calls Resend. If `RESEND_API_KEY` is unset, it returns `{ ok: false, error: 'RESEND_API_KEY is not set.' }` so callers handle the failure cleanly.
+- Updated `.env.example` to remove the `EMAIL_PROVIDER` line and clarify that `RESEND_API_KEY` is required and `EMAIL_FROM` is optional (defaults to `onboarding@resend.dev`, which Resend only delivers to the account owner).
+- Updated `README.md` env-var table: removed the `EMAIL_PROVIDER` row and marked `RESEND_API_KEY` as required.
+- For local dev: set `RESEND_API_KEY` in your local `.env`, otherwise email-dependent features (registration verification, password reset, due-soon notifications) will fail with the missing-key error.
+- No migration needed. Earlier NOTES sections still reference `EMAIL_PROVIDER` — those are historical and left intact as a record of how the system used to work.
+- Checks: `npx tsc --noEmit` passed; `npm exec eslint -- lib/email/send-email.ts` passed.

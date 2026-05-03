@@ -25,7 +25,7 @@ export default function RecentActivityCard({ recentActivityProps }: { recentActi
         />
       ))}
       {recentActivityProps.length === 0 && (
-        <p style={{ fontSize: "var(--font-sm)", color: "var(--text-muted)" }}>No activity yet.</p>
+        <p className={styles.emptyState}>No activity yet.</p>
       )}
     </div>
   );

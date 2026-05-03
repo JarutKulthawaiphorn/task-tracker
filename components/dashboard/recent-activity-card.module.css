@@ -34,3 +34,10 @@
     color: var(--text-xs);
     margin-top: 1px;
 }
+
+/* Empty-state message shown when there is no activity yet.
+   Card wrapper has p-4.5 already, so no padding here. */
+.emptyState {
+    font-size: var(--font-sm);
+    color: var(--text-muted);
+}
