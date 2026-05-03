@@ -1,6 +1,7 @@
 'use server';
 
 import { AuthError } from 'next-auth';
+import { CredentialsSignin } from 'next-auth';
 import { signIn } from '@/lib/auth';
 
 export interface LoginFormState {
@@ -26,6 +27,10 @@ export async function loginAction(
       redirectTo: '/dashboard',
     });
   } catch (error) {
+    if (error instanceof CredentialsSignin && error.code === 'email_not_verified') {
+      return { error: 'Please verify your email before signing in.' };
+    }
+
     if (error instanceof AuthError) {
       return { error: 'Invalid email or password.' };
     }

@@ -105,6 +105,13 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced the difference between real speed and perceived speed: a route may still wait on server/database work, but `loading.tsx` gives the user immediate feedback instead of leaving the old page frozen.
 - Practiced request waterfalls: if a page fetches its data first and an inner shell fetches sidebar data afterward, navigation waits for both steps in sequence.
 - Changed the app pages so sidebar data loads in parallel with page data, and changed task creation to use one nested Prisma create for related rows after the ownership check.
+- Practiced Server/Client Component composition: a mostly server-rendered grid can include a small client component for one interactive card instead of making the whole grid client-side.
+
+### 2026-05-03 - Email Verification Repair
+
+- Restored the registration verification flow: create account -> create one-time token -> send email -> verify token -> set `emailVerified`.
+- Practiced why verification links need an app base URL (`APP_URL`) in production; otherwise emails can point to localhost or the wrong domain.
+- Practiced why credentials login should check `emailVerified`, while Google login can mark the email verified because Google already verified ownership.
 
 ## Quiz History
 

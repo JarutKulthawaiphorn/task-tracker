@@ -118,42 +118,6 @@
   gap: 3px;
 }
 
-/* New project card */
-.newCard {
-  border: 1.5px dashed var(--border);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 160px;
-  color: var(--text-muted);
-  transition: border-color 0.15s, color 0.15s;
-}
-
-.newCard:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.newCardIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  border: 1.5px dashed currentColor;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.newCardLabel {
-  font-size: var(--font-base);
-  font-weight: 500;
-}
-
 @media (max-width: 700px) {
   .content {
     padding: 16px;

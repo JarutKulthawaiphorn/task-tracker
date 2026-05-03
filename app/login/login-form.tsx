@@ -15,8 +15,14 @@ import styles from './login.module.css';
 export default function LoginForm({ googleAuthEnabled }: { googleAuthEnabled: boolean }) {
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
+  const errorCode = searchParams.get('code');
   const initialLoginState: LoginFormState = {
-    error: urlError === 'CredentialsSignin' ? 'Invalid email or password.' : '',
+    error:
+      urlError === 'CredentialsSignin' && errorCode === 'email_not_verified'
+        ? 'Please verify your email before signing in.'
+        : urlError === 'CredentialsSignin'
+          ? 'Invalid email or password.'
+          : '',
   };
   const [state, formAction, pending] = useActionState(loginAction, initialLoginState);
 

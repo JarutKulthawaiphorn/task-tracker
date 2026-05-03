@@ -13,7 +13,7 @@ import styles from './register.module.css';
 
 const initialRegisterState: RegisterFormState = { error: '' };
 
-/* Register form creates an account, then signs in on success. */
+/* Register form creates an account, then sends the user to email verification. */
 export default function RegisterForm({ googleAuthEnabled }: { googleAuthEnabled: boolean }) {
   const [state, formAction, pending] = useActionState(registerAction, initialRegisterState);
 

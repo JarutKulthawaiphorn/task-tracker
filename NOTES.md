@@ -535,3 +535,22 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Changed `AppShell` to receive already-fetched sidebar data from each page. Pages now load sidebar data in the same `Promise.all` as their own page data, removing the previous page-data-then-shell-data waterfall.
 - Simplified task creation to use one nested Prisma create for the task, self-assignee row, and activity log after the ownership check.
 - No migration needed.
+
+## Projects New Card Action
+
+- Reused the existing `NewProjectButton` client component for the Projects page "New project" card, so the card now opens the same create-project dialog as the toolbar button.
+- Removed the old inactive card-only styles from `project-grid.module.css`.
+
+## Vercel Region Performance Fix
+
+- Set Vercel Functions to `sin1` in `vercel.json`, matching the local Neon database region detected from the connection string (`ap-southeast-1`, Singapore).
+- This should reduce production `_rsc` navigation latency because authenticated pages render on the server and query Postgres during route changes.
+- The React DevTools `disconnected port object` console message is still extension noise; the real network timing to watch is the `_rsc` request duration after redeploy.
+
+## Email Verification Restore
+
+- Restored the missing email verification flow: verification token/email helpers, `/verify-email`, `/verify-email/resend`, and `/verify?token=...`.
+- Registration now creates the user, sends a verification email, and redirects to the check-inbox page instead of signing in immediately.
+- Credentials login now blocks users whose `emailVerified` is still null and shows a clear "Please verify your email" message.
+- Google sign-in continues to set `emailVerified` because Google has already verified the address.
+- No migration needed; the existing `emailVerified` and `EmailVerificationToken` schema pieces were already present. Production still needs `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_URL` set correctly for real emails.

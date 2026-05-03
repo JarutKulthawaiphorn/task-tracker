@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
+import NewProjectButton from './new-project-button';
 import type { Project } from '@/types';
 import styles from './project-grid.module.css';
 
@@ -17,13 +18,7 @@ export default function ProjectGrid({ projects }: ProjectGridProps) {
           <ProjectCard key={i} project={p} />
         ))}
 
-        {/* New project card */}
-        <div className={styles.newCard}>
-          <div className={styles.newCardIcon}>
-            <Icon name="plus" size={18} />
-          </div>
-          <span className={styles.newCardLabel}>New project</span>
-        </div>
+        <NewProjectButton trigger="card" />
       </div>
     </div>
   );
