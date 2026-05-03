@@ -2,7 +2,7 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import type { Task, Project, User, StatCardType, RecentActivityType, UserBasic } from "@/types";
+import type { Task, TaskDetail, Project, User, StatCardType, RecentActivityType, UserBasic } from "@/types";
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
 
@@ -18,6 +18,11 @@ export async function requireAuth(): Promise<string> {
 // Format a Date to "Apr 22" style
 export function formatDate(date: Date): string {
   return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// Format a Date for <input type="date">, e.g. "2026-05-03"
+export function formatDateInput(date: Date): string {
+  return date.toISOString().slice(0, 10);
 }
 
 // Format a Date to relative time: "2h ago", "3d ago"
@@ -50,8 +55,8 @@ export function nameToColor(name: string): string {
 
 // ─── Transformers ─────────────────────────────────────────────────────────────
 
-// Prisma task shape we fetch (with includes)
-type RawTask = {
+// Shared scalar columns + assignees included in both list and detail rows.
+type RawTaskBase = {
   id: string;
   title: string;
   description: string | null;
@@ -60,39 +65,68 @@ type RawTask = {
   dueDate: Date | null;
   projectId: string;
   assignees: { user: { id: string; name: string; avatarUrl: string | null } }[];
-  subtasks?: { id: string; title: string; status: string }[];
-  comments?: { id: string; authorId: string; body: string; createdAt: Date }[];
-  activityLogs?: { actorId: string; action: string; createdAt: Date }[];
 };
 
-function toTask(t: RawTask): Task {
+// List-row shape: subtasks include only `status` so we can derive total/done counts.
+type RawListTask = RawTaskBase & {
+  subtasks: { status: string }[];
+};
+
+// Detail shape: full subtask rows plus comments and activity log.
+type RawDetailTask = RawTaskBase & {
+  subtasks: { id: string; title: string; status: string }[];
+  comments: { id: string; authorId: string; body: string; createdAt: Date }[];
+  activityLogs: { actorId: string; action: string; createdAt: Date }[];
+};
+
+function buildTaskBase(
+  t: RawTaskBase,
+  subtaskTotal: number,
+  subtaskDone: number
+): Task {
   const now = new Date();
+  const overdueCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   return {
     id: t.id,
     title: t.title,
     priority: t.priority,
     status: t.status,
     dueDate: t.dueDate ? formatDate(t.dueDate) : "—",
+    dueDateInput: t.dueDate ? formatDateInput(t.dueDate) : "",
     project: t.projectId,
     assignees: t.assignees.map((a) => ({
       id: a.user.id,
       name: a.user.name,
       avatarUrl: a.user.avatarUrl,
     })),
-    overdue: t.dueDate != null && t.dueDate < now && t.status !== "done",
+    overdue: t.dueDate != null && t.dueDate < overdueCutoff && t.status !== "done" && t.status !== "archived",
     description: t.description ?? "",
-    subtasks: (t.subtasks ?? []).map((s) => ({
+    subtaskTotal,
+    subtaskDone,
+  };
+}
+
+function toTask(t: RawListTask): Task {
+  const subtaskDone = t.subtasks.filter((s) => s.status === "done").length;
+  return buildTaskBase(t, t.subtasks.length, subtaskDone);
+}
+
+function toTaskDetail(t: RawDetailTask): TaskDetail {
+  const subtaskDone = t.subtasks.filter((s) => s.status === "done").length;
+  return {
+    ...buildTaskBase(t, t.subtasks.length, subtaskDone),
+    subtasks: t.subtasks.map((s) => ({
       id: s.id,
       text: s.title,
       done: s.status === "done",
     })),
-    comments: (t.comments ?? []).map((c) => ({
+    comments: t.comments.map((c) => ({
       id: c.id,
       user: c.authorId,
       text: c.body,
       time: formatRelative(c.createdAt),
     })),
-    activity: (t.activityLogs ?? []).map((a) => ({
+    activity: t.activityLogs.map((a) => ({
       user: a.actorId,
       action: a.action,
       time: formatRelative(a.createdAt),
@@ -122,7 +156,14 @@ function toProject(p: RawProject): Project {
 
 // ─── Queries ──────────────────────────────────────────────────────────────────
 
-const TASK_INCLUDES = {
+// Lightweight include for list/table views: only what list rows render.
+const TASK_LIST_INCLUDES = {
+  assignees: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },
+  subtasks: { select: { status: true } },
+};
+
+// Heavy include for the task detail panel.
+const TASK_DETAIL_INCLUDES = {
   assignees: { include: { user: { select: { id: true, name: true, avatarUrl: true } } } },
   subtasks: { select: { id: true, title: true, status: true } },
   comments: { select: { id: true, authorId: true, body: true, createdAt: true }, orderBy: { createdAt: "asc" as const } },
@@ -133,11 +174,16 @@ const PROJECT_INCLUDES = {
   tasks: { select: { status: true } },
 };
 
-// All tasks assigned to a user (for My Tasks page)
+// All tasks assigned to a user (for My Tasks page).
+// We also require project ownership so this stays consistent with canAccessTask
+// — otherwise an assignee could see tasks they cannot then update.
 export async function getMyTasks(userId: string): Promise<Task[]> {
   const rows = await prisma.task.findMany({
-    where: { assignees: { some: { userId } } },
-    include: TASK_INCLUDES,
+    where: {
+      assignees: { some: { userId } },
+      project: { ownerId: userId },
+    },
+    include: TASK_LIST_INCLUDES,
     orderBy: [{ status: "asc" }, { dueDate: "asc" }],
   });
   return rows.map(toTask);
@@ -167,7 +213,7 @@ export async function canAccessTask(taskId: string, userId: string): Promise<boo
 export async function getProjectTasks(projectId: string, userId: string): Promise<Task[]> {
   const rows = await prisma.task.findMany({
     where: { projectId, parentTaskId: null, project: { ownerId: userId } },
-    include: TASK_INCLUDES,
+    include: TASK_LIST_INCLUDES,
     orderBy: { position: "asc" },
   });
   return rows.map(toTask);
@@ -177,7 +223,7 @@ export async function getProjectTasks(projectId: string, userId: string): Promis
 export async function getSearchTasks(userId: string): Promise<Task[]> {
   const rows = await prisma.task.findMany({
     where: { project: { ownerId: userId } },
-    include: TASK_INCLUDES,
+    include: TASK_LIST_INCLUDES,
     orderBy: { createdAt: "desc" },
   });
   return rows.map(toTask);
@@ -193,6 +239,17 @@ export async function getProjects(userId: string): Promise<Project[]> {
   return rows.map(toProject);
 }
 
+// Full task data for the detail panel — comments, activity, full subtask rows.
+// Returns null when the task does not exist or is not in a project the user owns.
+export async function getTaskDetail(taskId: string, userId: string): Promise<TaskDetail | null> {
+  const row = await prisma.task.findFirst({
+    where: { id: taskId, project: { ownerId: userId } },
+    include: TASK_DETAIL_INCLUDES,
+  });
+  if (!row) return null;
+  return toTaskDetail(row);
+}
+
 // Single project owned by a user (with tasks)
 export async function getProjectForUser(id: string, userId: string): Promise<{ project: Project; tasks: Task[] } | null> {
   const row = await prisma.project.findFirst({
@@ -200,7 +257,7 @@ export async function getProjectForUser(id: string, userId: string): Promise<{ p
     include: {
       tasks: {
         where: { parentTaskId: null },
-        include: TASK_INCLUDES,
+        include: TASK_LIST_INCLUDES,
         orderBy: { position: "asc" },
       },
     },
@@ -215,36 +272,49 @@ export async function getProjectForUser(id: string, userId: string): Promise<{ p
 // Dashboard stats for a user
 export async function getDashboardStats(userId: string): Promise<StatCardType[]> {
   const now = new Date();
+  const overdueCutoff = new Date(now.getTime() - 24 * 60 * 60 * 1000);
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const endOfToday = new Date(startOfToday.getTime() + 86400000);
   const startOfWeek = new Date(startOfToday.getTime() - 7 * 86400000);
 
   const [open, overdue, done, dueToday] = await Promise.all([
     prisma.task.count({ where: { status: { in: ["todo", "in_progress"] }, assignees: { some: { userId } } } }),
-    prisma.task.count({ where: { status: { in: ["todo", "in_progress"] }, dueDate: { lt: now }, assignees: { some: { userId } } } }),
+    prisma.task.count({ where: { status: { in: ["todo", "in_progress"] }, dueDate: { lt: overdueCutoff }, assignees: { some: { userId } } } }),
     prisma.task.count({ where: { status: "done", updatedAt: { gte: startOfWeek }, assignees: { some: { userId } } } }),
     prisma.task.count({ where: { dueDate: { gte: startOfToday, lt: endOfToday }, status: { in: ["todo", "in_progress"] }, assignees: { some: { userId } } } }),
   ]);
 
   return [
     { label: "Open tasks",           value: open,     color: "var(--primary)", sub: "" },
-    { label: "Overdue",              value: overdue,  color: "var(--danger)",  sub: overdue > 0 ? "need attention" : "" },
+    { label: "Overdue",              value: overdue,  color: "var(--danger)",  sub: overdue > 0 ? "24h past due" : "" },
     { label: "Completed this week",  value: done,     color: "var(--success)", sub: done > 0 ? "great progress!" : "" },
     { label: "Due today",            value: dueToday, color: "var(--warn)",    sub: formatDate(startOfToday) },
   ];
 }
 
-// Recent activity logs for a user's projects
+// Recent activity logs for a user's projects.
+// Read-only: pruning happens in lib/maintenance.ts on the cron schedule.
 export async function getRecentActivity(userId: string): Promise<RecentActivityType[]> {
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
   const logs = await prisma.activityLog.findMany({
-    where: { task: { project: { ownerId: userId } } },
-    include: { actor: { select: { id: true } } },
+    where: {
+      createdAt: { gte: cutoff },
+      task: { project: { ownerId: userId } },
+    },
+    include: {
+      task: { select: { title: true } },
+      actor: { select: { id: true, name: true, avatarUrl: true } },
+    },
     orderBy: { createdAt: "desc" },
     take: 8,
   });
   return logs.map((l) => ({
-    userId: l.actorId,
+    userId: l.actor.id,
+    userName: l.actor.name,
+    userAvatarUrl: l.actor.avatarUrl,
     action: l.action,
+    taskTitle: l.task.title,
     time: formatRelative(l.createdAt),
   }));
 }

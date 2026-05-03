@@ -35,18 +35,6 @@
 .taskCell {
   display: flex;
   align-items: center;
-  gap: 8px;
-}
-
-.checkbox {
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
-  border: 1.5px solid;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 .taskTitle {
@@ -55,6 +43,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-decoration-thickness: 1px;
+}
+
+.taskTitle:hover {
+  color: var(--primary) !important;
 }
 
 .projectCell {

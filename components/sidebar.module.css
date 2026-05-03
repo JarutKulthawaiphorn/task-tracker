@@ -95,12 +95,11 @@
   color: #52525B;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  text-decoration: none;
 }
 
-.projectsPlus {
-  color: #52525B;
-  display: flex;
-  text-decoration: none;
+.projectsLabel:hover {
+  color: #E4E4E7;
 }
 
 .projectDot {
@@ -122,24 +121,6 @@
   color: #52525B;
 }
 
-.allProjects {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 6px 14px;
-  margin: 1px 6px;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  color: #52525B;
-  font-size: var(--font-sm);
-  text-decoration: none;
-  transition: background 0.12s;
-}
-
-.allProjects:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
 .spacer {
   flex: 1;
 }
@@ -157,13 +138,8 @@
   padding: 8px 14px;
   margin: 1px 6px;
   border-radius: var(--radius-md);
-  cursor: pointer;
   text-decoration: none;
   transition: background 0.12s;
-}
-
-.userRow:hover {
-  background: rgba(255, 255, 255, 0.06);
 }
 
 .userInfo {
@@ -183,4 +159,50 @@
 .userEmail {
   font-size: 10px;
   color: #71717A;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    max-height: 42vh;
+    border-right: none;
+    border-bottom: 1px solid var(--sidebar-border);
+    overflow: auto;
+  }
+
+  .logo {
+    padding: 12px 16px 8px;
+  }
+
+  .mainNav {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 0 10px 8px;
+  }
+
+  .mainNav .navItem {
+    flex-shrink: 0;
+  }
+
+  .projectsHeader {
+    padding: 0 16px 6px;
+  }
+
+  .bottomSection {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+  }
+
+  .bottomSection .navItem,
+  .userRow {
+    flex-shrink: 0;
+  }
+
+  .spacer {
+    display: none;
+  }
 }

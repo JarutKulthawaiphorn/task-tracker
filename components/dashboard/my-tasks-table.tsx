@@ -1,7 +1,6 @@
 import Link from "next/link";
 import styles from "./my-tasks-table.module.css";
 import { Project, Task, TaskPriority, TaskStatus } from "@/types";
-import Icon from "../icon";
 import PriorityBadge from "../priority-badge";
 import StatusBadge from "../status-badge";
 
@@ -37,7 +36,7 @@ export default function MyTasksTable({myTasksTableProps}: {myTasksTableProps: My
             {myTasksTableProps.map((prop, i) => {
               return (
                 <tr key={i} className={styles.tr}>
-                  <TaskCell status={prop.recentTask.status} title={prop.recentTask.title} />
+                  <TaskCell task={prop.recentTask} />
                   <ProjectCell project={prop.project} />
                   <PriorityCell priority={prop.recentTask.priority} />
                   <DueCell overdue={prop.recentTask.overdue} dueDate={prop.recentTask.dueDate} />
@@ -52,28 +51,20 @@ export default function MyTasksTable({myTasksTableProps}: {myTasksTableProps: My
   );
 }
 
-function TaskCell({ status, title }: { status: string; title: string }) {
+function TaskCell({ task }: { task: Task }) {
   return (
     <td className={styles.td}>
       <div className={styles.taskCell}>
-        <div
-          className={styles.checkbox}
-          style={{
-            borderColor: status === "done" ? "var(--success)" : "var(--border)",
-            background: status === "done" ? "var(--success)" : "transparent",
-          }}
-        >
-          {status === "done" && <Icon name="check" size={9} color="#fff" />}
-        </div>
-        <span
+        <Link
+          href={`/project-board?id=${task.project}`}
           className={styles.taskTitle}
           style={{
-            color: status === "done" ? "var(--text-muted)" : "var(--text)",
-            textDecoration: status === "done" ? "line-through" : "none",
+            color: task.status === "done" ? "var(--text-muted)" : "var(--text)",
+            textDecoration: task.status === "done" ? "line-through" : "none",
           }}
         >
-          {title}
-        </span>
+          {task.title}
+        </Link>
       </div>
     </td>
   );

@@ -37,7 +37,7 @@ async function sendViaConsole(options: SendEmailOptions): Promise<SendEmailResul
       `from: ${from}`,
       `to: ${options.to}`,
       `subject: ${options.subject}`,
-      'body omitted because reset links contain one-time tokens',
+      'body omitted by console email provider',
     ].join('\n'),
   );
 

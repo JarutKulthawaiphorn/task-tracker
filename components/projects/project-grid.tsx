@@ -31,10 +31,10 @@ export default function ProjectGrid({ projects }: ProjectGridProps) {
 
 /* Single project card */
 function ProjectCard({ project: p }: { project: Project }) {
-  const pct = Math.round((p.doneCount / p.taskCount) * 100);
+  const pct = p.taskCount === 0 ? 0 : Math.round((p.doneCount / p.taskCount) * 100);
 
   return (
-    <Link href="/project-board" className={styles.card}>
+    <Link href={`/project-board?id=${p.id}`} className={styles.card}>
       <div className={styles.cardTop}>
         <div className={styles.projectIcon} style={{ background: p.color + '18' }}>
           <div className={styles.projectIconDot} style={{ background: p.color }} />

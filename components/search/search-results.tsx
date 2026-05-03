@@ -57,16 +57,6 @@ export default function SearchResults({ query, grouped, isEmpty, noResults, onOp
                 style={{ borderBottom: i < tasks.length - 1 ? '1px solid var(--border)' : 'none' }}
                 onClick={() => onOpenTask(task)}
               >
-                <div
-                  className={styles.checkbox}
-                  style={{
-                    borderColor: task.status === 'done' ? 'var(--success)' : 'var(--border)',
-                    background: task.status === 'done' ? 'var(--success)' : 'transparent',
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {task.status === 'done' && <Icon name="check" size={9} color="#fff" />}
-                </div>
                 <span
                   className={styles.resultTitle}
                   style={{

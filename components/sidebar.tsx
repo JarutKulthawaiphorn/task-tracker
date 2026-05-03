@@ -64,9 +64,8 @@ export default function Sidebar({ user, projects }: SidebarProps) {
       {/* Projects section */}
       <div className={styles.projectsSection}>
         <div className={styles.projectsHeader}>
-          <span className={styles.projectsLabel}>Projects</span>
-          <Link href="/projects" className={styles.projectsPlus}>
-            <Icon name="plus" size={14} />
+          <Link href="/projects" className={styles.projectsLabel}>
+            Projects
           </Link>
         </div>
 
@@ -85,10 +84,6 @@ export default function Sidebar({ user, projects }: SidebarProps) {
           );
         })}
 
-        <Link href="/projects" className={styles.allProjects}>
-          <Icon name="plus" size={13} />
-          All projects
-        </Link>
       </div>
 
       <div className={styles.spacer} />
@@ -103,13 +98,13 @@ export default function Sidebar({ user, projects }: SidebarProps) {
           <span className={styles.navLabel}>Settings</span>
         </Link>
 
-        <Link href="/profile-settings" className={styles.userRow}>
+        <div className={styles.userRow}>
           <Avatar name={user.name} avatarUrl={user.avatarUrl} size={26} />
           <div className={styles.userInfo}>
             <div className={styles.userName}>{user.name}</div>
             <div className={styles.userEmail}>{user.email}</div>
           </div>
-        </Link>
+        </div>
       </div>
     </aside>
   );

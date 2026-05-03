@@ -198,12 +198,6 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 | GET | `/api/users/me` | Get current user profile |
 | PATCH | `/api/users/me` | Update name or avatarUrl |
 
-### Dashboard
-
-| Method | Route | Description |
-|---|---|---|
-| GET | `/api/dashboard` | Stats (open, overdue, done this week, due today) + recent activity |
-
 ### New supporting files
 
 | File | Description |
@@ -449,3 +443,82 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Replaced the default README with project-specific setup notes for local dev, Neon, and Vercel environment variables.
 - Applied the three existing Prisma migrations to the Neon database using the preserved local Neon env values.
 - Security note: because `.env.example` is tracked by Git and previously contained real-looking values, rotate any secrets that were pushed or shared.
+
+## Task Workspace UX Pass
+
+- Removed the shared topbar search box and notification button. The Search page keeps its own search input.
+- Dashboard now opens the real task creation dialog, links task titles to their project board, and shows task titles in recent activity. Recent activity older than 30 days is pruned when dashboard activity is loaded.
+- Dashboard overdue stats now count only open tasks whose due date is more than 24 hours in the past.
+- The shared task `overdue` flag now uses the same 24-hour rule, so My Tasks, Search, Project Board, task tables, and task detail panels match Dashboard.
+- My Tasks now has working filter dropdowns for status, priority, due date, project, and assignee. Row checkboxes select tasks for deletion instead of toggling done, and a selected-task delete action removes tasks through a Server Action.
+- Task detail panels now update status, priority, and due date through Server Actions. Assignees display avatar plus name.
+- Search now passes project/user lookup data into the task detail panel, removes row checkboxes, and has working dropdown filters.
+- Project Board now has working priority/assignee/due filters, only List/Board view toggles, and Kanban cards can be dragged between columns to update status.
+- Kanban cards now show the full priority label badge instead of only a priority dot.
+- Project Board list rows now use checkboxes for selecting tasks, with a selected-task delete action that asks for confirmation. Task detail panels also have a delete button with a confirmation dialog before the task is removed.
+- Sidebar project header now links to `/projects`; the plus icon and extra All projects row were removed. Project cards now link to `/project-board?id=<projectId>`.
+- Added mobile-friendly layout rules for shell/sidebar/topbar, dashboard, task tables, search results, project cards, board/list views, and task detail panel.
+- Added short client-router cache stale times in `next.config.ts` so recent page payloads can be reused briefly during navigation.
+- No Prisma schema migration needed.
+- Checks: `npx.cmd tsc --noEmit` passed, and `npm.cmd exec eslint -- <changed ts/tsx files>` passed.
+
+## Profile Account + Email Notifications
+
+- Made Profile settings account deletion usable with a confirmation dialog. The Server Action deletes the signed-in user's owned task data and then the client signs out to `/login`.
+- Replaced the placeholder notification list with one persisted option: `Task due today`.
+- Added `User.emailTaskDueSoon` and `TaskDueSoonEmail` so the app can store the preference and avoid sending duplicate due-soon emails for the same user/task pair.
+- Added a protected notification endpoint at `/api/notifications/task-due-soon`. A scheduler can call it with `Authorization: Bearer <CRON_SECRET>` to send emails to verified users for open assigned tasks due today.
+- Added the task due-soon email template and sending helper using the existing `sendEmail` provider abstraction.
+- Migration applied locally: `20260503073545_add_notification_preferences`. Prisma Client regenerated.
+
+## Due-Today Notification Rule
+
+- Changed the email notification rule from "due in the next 24 hours" to "due today".
+- The notification route now selects open assigned tasks where the due date falls between the start of today and the start of tomorrow, so tasks due earlier today are still included.
+- Updated the Profile settings notification label and email copy to say "Task due today".
+
+## Task Multi-Select Controls
+
+- Added select-all checkboxes to the My Tasks table and Project Board list table.
+- The select-all checkbox selects or clears all currently visible task rows and shows a partial state when only some visible rows are selected.
+
+## Project Review Fixes
+
+- `getRecentActivity` no longer deletes old activity logs as a side effect of a read. Pruning lives in the new `lib/maintenance.ts` (`pruneOldActivityLogs`) and is called from the cron route alongside the due-soon notification job.
+- `getRecentActivity` now `include`s the actor user, so the dashboard page no longer issues a second `prisma.user.findMany` to resolve names. `RecentActivityType` gains `userName` and `userAvatarUrl`.
+- `getMyTasks` now requires both `assignees.some.userId` and `project.ownerId === userId`. This stays consistent with `canAccessTask`, which is owner-only — assignees on someone else's project will not see tasks they cannot then update. Revisit when adding multi-user collaboration.
+- Removed the unused `app/api/dashboard` route (the dashboard page already used the `lib/queries` helpers; the route was duplicate logic).
+- `updateTaskDueDateAction` now clears `TaskDueSoonEmail` rows for the affected task inside the same transaction, so the cron can re-email when a task's due date is changed and lands back on "today".
+- Checks: `npx tsc --noEmit` passed; `npm exec eslint -- <changed files>` passed.
+
+## Task List vs Detail Split
+
+- Split the `Task` type into two: `Task` (lightweight, used by list/table views) and `TaskDetail extends Task` (rich, used by the detail panel). `Task` now carries `subtaskTotal` and `subtaskDone` counts instead of full subtask rows; `comments` and `activity` only live on `TaskDetail`.
+- `lib/queries.ts` now exposes two includes: `TASK_LIST_INCLUDES` (assignees + subtasks-as-status-only) and `TASK_DETAIL_INCLUDES` (the previous wide include). All list helpers (`getMyTasks`, `getProjectTasks`, `getSearchTasks`, `getProjectForUser`) use the lighter include.
+- New helper `getTaskDetail(taskId, userId)` and server action `loadTaskDetailAction(taskId)` fetch the heavy fields for the detail panel.
+- `components/task-detail-panel.tsx` now fetches its `TaskDetail` on mount (via `loadTaskDetailAction`). Comments and activity show "Loading..." until the fetch completes. The parent components already pass `key={task.id}`, so the panel remounts on task change and resets state automatically.
+- `components/my-tasks/task-table.tsx` now reads `task.subtaskTotal` / `task.subtaskDone` for the count pill instead of iterating the full subtask array.
+
+## Vercel Deployment Prep
+
+- Added `vercel.json` with a daily cron entry pointing at `/api/notifications/task-due-soon` (01:00 UTC). Vercel auto-injects `Authorization: Bearer <CRON_SECRET>` when calling, and the existing route handler enforces the bearer check, so the schedule is authenticated end-to-end.
+- Added a `vercel-build` script: `prisma migrate deploy && next build`. Vercel uses this script if defined; the regular local `build` script is unchanged. Migrations apply automatically on every deploy (idempotent).
+- Added `engines.node = ">=20.0.0"` in `package.json` (Next.js 16 needs Node 20).
+- Rewrote the Vercel section of `README.md` into a 5-step walkthrough: provision DB, set env vars, push and deploy, configure cron schedule, post-deploy checks. Listed every env var with its meaning. Noted that Vercel cron schedules are always UTC and Hobby plan allows one cron per day.
+- Verified `npx next build` runs clean locally before any push.
+- Note: production deploys still need the `add_cascade_on_task_and_project_relations` migration (added in the Cascade Cleanup section below) to be present in `prisma/migrations/` before deploying. Run `npx prisma migrate dev --name add_cascade_on_task_and_project_relations` once Docker is up so the migration file is committed to the repo.
+
+## Cascade Cleanup On Project / Task Deletion
+
+- Added `onDelete: Cascade` to several relations in `prisma/schema.prisma` so deleting a project or task automatically removes its dependent rows:
+  - `Task.project`, `Label.project` (Project → cascade)
+  - `Comment.task`, `ActivityLog.task`, `TaskLabel.task`, `TaskAssignee.task` (Task → cascade)
+  - `TaskLabel.label` (Label → cascade)
+  - `TaskAssignee.user` (User → cascade)
+- Left untouched on purpose: `Task.parentTask` self-relation (the manual recursive cleanup in `deleteTasksAction` and `delete-account.ts` already handles this) and the user-side FKs `Task.creator`, `Comment.author`, `ActivityLog.actor` (those cases need the deliberate handling that already lives in `delete-account.ts`).
+- **Migration needed.** Once Docker is up (`docker compose up -d`), run:
+  ```
+  npx prisma migrate dev --name add_cascade_on_task_and_project_relations
+  npx prisma generate
+  ```
+- Schema is `prisma validate`-clean; the migration only changes FK constraints (no data rewrite).

@@ -15,7 +15,7 @@ export default async function ProfileSettingsPage({ searchParams }: ProfileSetti
 
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { name: true, email: true, avatarUrl: true, passwordHash: true },
+    select: { name: true, email: true, avatarUrl: true, passwordHash: true, emailTaskDueSoon: true },
   });
 
   const hasPassword = Boolean(user?.passwordHash);
@@ -25,6 +25,7 @@ export default async function ProfileSettingsPage({ searchParams }: ProfileSetti
       <ProfileSettingsView
         user={user ? { name: user.name, email: user.email, avatarUrl: user.avatarUrl } : { name: 'User', email: '', avatarUrl: null }}
         hasPassword={hasPassword}
+        emailTaskDueSoon={user?.emailTaskDueSoon ?? true}
         showPasswordSetBanner={showPasswordSetBanner}
       />
     </AppShell>

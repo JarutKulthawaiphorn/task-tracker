@@ -48,16 +48,26 @@ export interface ActivityEntry {
   time: string;
 }
 
+// Lightweight task shape used by list/table views.
+// Heavy fields (full subtask list, comments, activity log) are fetched on demand
+// for the detail panel via getTaskDetail / loadTaskDetailAction.
 export interface Task {
   id: string;
   title: string;
   priority: TaskPriority;
   status: TaskStatus;
   dueDate: string;
+  dueDateInput: string;
   project: string;
   assignees: UserBasic[];
   overdue: boolean;
   description: string;
+  subtaskTotal: number;
+  subtaskDone: number;
+}
+
+// Full task shape used by the detail panel.
+export interface TaskDetail extends Task {
   subtasks: Subtask[];
   comments: Comment[];
   activity: ActivityEntry[];
@@ -72,6 +82,9 @@ export interface StatCardType {
 
 export interface RecentActivityType {
   userId: string;
+  userName: string;
+  userAvatarUrl: string | null;
   action: string;
+  taskTitle: string;
   time: string;
 }

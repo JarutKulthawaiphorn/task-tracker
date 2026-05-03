@@ -11,6 +11,13 @@
 .column {
   width: 280px;
   flex-shrink: 0;
+  border-radius: var(--radius-md);
+  padding: 4px;
+  transition: background 0.12s;
+}
+
+.columnDropTarget {
+  background: var(--primary-bg);
 }
 
 .colHeader {
@@ -66,11 +73,16 @@
   border-radius: var(--radius-md);
   padding: 12px 14px;
   cursor: pointer;
-  transition: box-shadow 0.12s;
+  transition: box-shadow 0.12s, opacity 0.12s, border-color 0.12s;
 }
 
 .card:hover {
   box-shadow: var(--shadow-sm);
+  border-color: var(--border-hover);
+}
+
+.cardDragging {
+  opacity: 0.55;
 }
 
 .cardTop {
@@ -104,34 +116,6 @@
   gap: 4px;
 }
 
-.statusActions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.statusButton {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text-muted);
-  cursor: pointer;
-  font-family: inherit;
-  font-size: var(--font-xs);
-  padding: 4px 6px;
-}
-
-.statusButton:hover:not(:disabled) {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.statusButton:disabled {
-  cursor: default;
-  opacity: 0.45;
-}
-
 .addCard {
   padding: 8px;
   border: 1.5px dashed var(--border);
@@ -151,4 +135,17 @@
 .addCard:hover {
   border-color: var(--primary);
   color: var(--primary);
+}
+
+@media (max-width: 760px) {
+  .board {
+    height: auto;
+    flex-direction: column;
+    overflow: visible;
+    padding: 16px;
+  }
+
+  .column {
+    width: 100%;
+  }
 }

@@ -20,6 +20,7 @@ export default function RecentActivityCard({ recentActivityProps }: { recentActi
           userName={a.userName ?? "Unknown"}
           userAvatarUrl={a.userAvatarUrl}
           action={a.recentActivity.action}
+          taskTitle={a.recentActivity.taskTitle}
           time={a.recentActivity.time}
         />
       ))}
@@ -30,10 +31,11 @@ export default function RecentActivityCard({ recentActivityProps }: { recentActi
   );
 }
 
-function ActivityCard({ userName, userAvatarUrl, action, time }: {
+function ActivityCard({ userName, userAvatarUrl, action, taskTitle, time }: {
   userName: string;
   userAvatarUrl?: string | null;
   action: string;
+  taskTitle: string;
   time: string;
 }) {
   return (
@@ -42,6 +44,7 @@ function ActivityCard({ userName, userAvatarUrl, action, time }: {
       <div className={styles.activityText}>
         <span className={styles.activityName}>{userName}</span>
         <span className={styles.activityAction}>{action}</span>
+        <span className={styles.taskTitle}>{taskTitle}</span>
         <div className={styles.activityTime}>{time}</div>
       </div>
     </div>

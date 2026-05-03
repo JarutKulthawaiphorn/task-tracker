@@ -53,27 +53,63 @@ npm run db:migrate:deploy
 npx prisma generate
 ```
 
-## Vercel Environment Variables
+## Deploy To Vercel
 
-In Vercel, add these under Project Settings -> Environment Variables:
+### 1. Provision a production database
 
-- `DATABASE_URL`
-- `DIRECT_URL`
-- `AUTH_SECRET`
-- `AUTH_URL`
-- `APP_URL`
-- `EMAIL_PROVIDER`
-- `EMAIL_FROM`
-- `RESEND_API_KEY` if `EMAIL_PROVIDER` is `resend`
-- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` if Google login is enabled
+Use Neon (or any PostgreSQL provider that supports SSL). You will need two connection strings:
 
-For production:
+- `DATABASE_URL`: pooled connection used at runtime (hostname usually contains `-pooler`).
+- `DIRECT_URL`: direct connection used by `prisma migrate deploy` during build.
 
-- `AUTH_URL` should be your deployed site URL.
-- `APP_URL` should be your deployed site URL.
-- `EMAIL_PROVIDER` should usually be `resend` once you want real emails.
+Both must include `sslmode=require`.
 
-After changing Vercel environment variables, redeploy the app.
+### 2. Set environment variables in Vercel
+
+Project Settings -> Environment Variables. Required:
+
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | Neon pooled URL |
+| `DIRECT_URL` | Neon direct URL |
+| `AUTH_SECRET` | Generate with `npx auth secret` |
+| `AUTH_URL` | Your production URL, e.g. `https://your-app.vercel.app` |
+| `APP_URL` | Your production URL (used in email links) |
+| `EMAIL_PROVIDER` | `resend` for real email, or `console` for dev stub |
+| `EMAIL_FROM` | Verified sender address |
+| `RESEND_API_KEY` | Resend API key, if `EMAIL_PROVIDER=resend` |
+| `CRON_SECRET` | Long random string. Vercel auto-injects `Authorization: Bearer <CRON_SECRET>` when calling cron endpoints, and the route rejects anything else. |
+| `GOOGLE_CLIENT_ID` | Optional — leave blank to hide the Google login button |
+| `GOOGLE_CLIENT_SECRET` | Optional |
+
+After editing env vars, redeploy.
+
+### 3. Deploy
+
+The repo includes:
+
+- `vercel.json` — schedules a daily call to `/api/notifications/task-due-soon`.
+- A `vercel-build` script in `package.json` — runs `prisma migrate deploy` (against `DIRECT_URL`) before `next build`. This way every deploy applies any pending migrations automatically. Migrations are idempotent — applying the same one twice is a no-op.
+- `engines.node = ">=20.0.0"` — Next.js 16 requires Node 20.
+
+To deploy:
+
+1. Push the repository to GitHub / GitLab / Bitbucket.
+2. In Vercel, "New Project" -> import the repo. Framework auto-detects as Next.js.
+3. Confirm env vars from step 2 are set for the Production environment.
+4. Click "Deploy". Vercel will run `npm install` (`postinstall` triggers `prisma generate`), then `vercel-build`.
+
+### 4. Configure the cron schedule
+
+`vercel.json` currently runs the due-soon job at **01:00 UTC daily**. Vercel cron schedules are always in UTC. To change it, edit the `schedule` cron expression in `vercel.json` and redeploy. Pick a time in the early morning of the timezone where most of your users live.
+
+The Hobby plan allows one cron per day. Pro and above allow finer schedules.
+
+### 5. After deploy
+
+- Sign up for an account through the deployed site to confirm Credentials login works end-to-end.
+- If you set `GOOGLE_CLIENT_ID`, add the Vercel domain to your Google OAuth "Authorized redirect URIs": `https://your-app.vercel.app/api/auth/callback/google`.
+- Trigger the cron manually by calling `POST /api/notifications/task-due-soon` with `Authorization: Bearer <CRON_SECRET>` to verify email sending works.
 
 ## Checks
 

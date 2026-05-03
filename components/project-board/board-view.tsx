@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
 import NewTaskButton from '@/components/tasks/new-task-button';
@@ -24,10 +24,44 @@ export type BoardViewProps = {
 };
 
 export default function BoardView({ project, columns, onOpenTask }: BoardViewProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [draggedTaskId, setDraggedTaskId] = useState<string | null>(null);
+  const [dragOverColumn, setDragOverColumn] = useState<TaskStatus | null>(null);
+
+  const taskById = new Map<string, Task>(
+    columns.flatMap((column) => column.tasks.map((task) => [task.id, task] as const))
+  );
+
+  function moveTask(taskId: string, status: TaskStatus) {
+    const task = taskById.get(taskId);
+    if (!task || task.status === status) return;
+
+    startTransition(async () => {
+      const result = await updateTaskStatusAction(taskId, status);
+      if (!result.error) router.refresh();
+    });
+  }
+
   return (
-    <div className={styles.board}>
-      {columns.map((col, i) => (
-        <div key={i} className={styles.column}>
+    <div className={styles.board} aria-busy={isPending}>
+      {columns.map((col) => (
+        <div
+          key={col.id}
+          className={`${styles.column} ${dragOverColumn === col.id ? styles.columnDropTarget : ''}`}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragOverColumn(col.id);
+          }}
+          onDragLeave={() => setDragOverColumn((current) => (current === col.id ? null : current))}
+          onDrop={(event) => {
+            event.preventDefault();
+            const taskId = event.dataTransfer.getData('text/plain') || draggedTaskId;
+            setDragOverColumn(null);
+            setDraggedTaskId(null);
+            if (taskId) moveTask(taskId, col.id);
+          }}
+        >
           <div className={styles.colHeader}>
             <span className={styles.colDot} style={{ background: col.color }} />
             <span className={styles.colLabel}>{col.label}</span>
@@ -35,8 +69,18 @@ export default function BoardView({ project, columns, onOpenTask }: BoardViewPro
           </div>
 
           <div className={styles.cards}>
-            {col.tasks.map((task, taskIndex) => (
-              <KanbanCard key={taskIndex} task={task} onOpen={onOpenTask} />
+            {col.tasks.map((task) => (
+              <KanbanCard
+                key={task.id}
+                task={task}
+                isDragging={draggedTaskId === task.id}
+                onOpen={onOpenTask}
+                onDragStart={() => setDraggedTaskId(task.id)}
+                onDragEnd={() => {
+                  setDraggedTaskId(null);
+                  setDragOverColumn(null);
+                }}
+              />
             ))}
             <NewTaskButton
               projects={[project]}
@@ -52,23 +96,33 @@ export default function BoardView({ project, columns, onOpenTask }: BoardViewPro
   );
 }
 
-function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
-  const [isPending, startTransition] = useTransition();
-  const router = useRouter();
-
-  function moveTask(event: React.MouseEvent<HTMLButtonElement>, status: TaskStatus) {
-    event.stopPropagation();
-
-    startTransition(async () => {
-      const result = await updateTaskStatusAction(task.id, status);
-      if (!result.error) router.refresh();
-    });
-  }
-
+function KanbanCard({
+  task,
+  isDragging,
+  onOpen,
+  onDragStart,
+  onDragEnd,
+}: {
+  task: Task;
+  isDragging: boolean;
+  onOpen: (t: Task) => void;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+}) {
   return (
-    <div className={styles.card} onClick={() => onOpen(task)}>
+    <div
+      className={`${styles.card} ${isDragging ? styles.cardDragging : ''}`}
+      draggable
+      onClick={() => onOpen(task)}
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', task.id);
+        onDragStart();
+      }}
+      onDragEnd={onDragEnd}
+    >
       <div className={styles.cardTop}>
-        <PriorityBadge priority={task.priority} dot />
+        <PriorityBadge priority={task.priority} />
         <span
           className={styles.cardTitle}
           style={{
@@ -82,7 +136,7 @@ function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void })
       <div className={styles.cardBottom}>
         <div className={styles.cardAssignees}>
           {task.assignees.map((u, i) => (
-            <div key={i} style={{ marginLeft: i === 0 ? 0 : -6 }}>
+            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -6 }}>
               <Avatar name={u.name} avatarUrl={u.avatarUrl} size={20} />
             </div>
           ))}
@@ -94,32 +148,6 @@ function KanbanCard({ task, onOpen }: { task: Task; onOpen: (t: Task) => void })
           <Icon name="calendar" size={11} color={task.overdue ? 'var(--danger)' : 'var(--text-xs)'} />
           {task.dueDate}
         </span>
-      </div>
-      <div className={styles.statusActions}>
-        <button
-          type="button"
-          className={styles.statusButton}
-          onClick={(event) => moveTask(event, 'todo')}
-          disabled={isPending || task.status === 'todo'}
-        >
-          To Do
-        </button>
-        <button
-          type="button"
-          className={styles.statusButton}
-          onClick={(event) => moveTask(event, 'in_progress')}
-          disabled={isPending || task.status === 'in_progress'}
-        >
-          Doing
-        </button>
-        <button
-          type="button"
-          className={styles.statusButton}
-          onClick={(event) => moveTask(event, 'done')}
-          disabled={isPending || task.status === 'done'}
-        >
-          Done
-        </button>
       </div>
     </div>
   );

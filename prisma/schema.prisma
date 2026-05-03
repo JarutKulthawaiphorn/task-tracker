@@ -29,13 +29,14 @@ enum TaskPriority {
 // ─── Models ──────────────────────────────────────────────────────────────────
 
 model User {
-  id            String    @id @default(uuid())
-  name          String
-  email         String    @unique
-  passwordHash  String
-  avatarUrl     String?
-  emailVerified DateTime?
-  createdAt     DateTime  @default(now())
+  id               String    @id @default(uuid())
+  name             String
+  email            String    @unique
+  passwordHash     String
+  avatarUrl        String?
+  emailVerified    DateTime?
+  emailTaskDueSoon Boolean @default(true)
+  createdAt        DateTime  @default(now())
 
   ownedProjects           Project[]                @relation("ProjectOwner")
   createdTasks            Task[]                   @relation("TaskCreator")
@@ -44,6 +45,7 @@ model User {
   activityLogs            ActivityLog[]
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
+  taskDueSoonEmails       TaskDueSoonEmail[]
 }
 
 model EmailVerificationToken {
@@ -98,14 +100,28 @@ model Task {
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
-  project      Project        @relation(fields: [projectId], references: [id])
-  creator      User           @relation("TaskCreator", fields: [creatorId], references: [id])
-  parentTask   Task?          @relation("Subtasks", fields: [parentTaskId], references: [id])
-  subtasks     Task[]         @relation("Subtasks")
-  assignees    TaskAssignee[]
-  labels       TaskLabel[]
-  comments     Comment[]
-  activityLogs ActivityLog[]
+  project       Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator       User               @relation("TaskCreator", fields: [creatorId], references: [id])
+  parentTask    Task?              @relation("Subtasks", fields: [parentTaskId], references: [id])
+  subtasks      Task[]             @relation("Subtasks")
+  assignees     TaskAssignee[]
+  labels        TaskLabel[]
+  comments      Comment[]
+  activityLogs  ActivityLog[]
+  dueSoonEmails TaskDueSoonEmail[]
+}
+
+model TaskDueSoonEmail {
+  taskId String
+  userId String
+  sentAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@index([sentAt])
 }
 
 // Join table: one task can have many assignees
@@ -114,8 +130,8 @@ model TaskAssignee {
   userId     String
   assignedAt DateTime @default(now())
 
-  task Task @relation(fields: [taskId], references: [id])
-  user User @relation(fields: [userId], references: [id])
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([taskId, userId])
 }
@@ -126,7 +142,7 @@ model Label {
   color     String
   projectId String
 
-  project Project     @relation(fields: [projectId], references: [id])
+  project Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
   tasks   TaskLabel[]
 }
 
@@ -135,8 +151,8 @@ model TaskLabel {
   taskId  String
   labelId String
 
-  task  Task  @relation(fields: [taskId], references: [id])
-  label Label @relation(fields: [labelId], references: [id])
+  task  Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  label Label @relation(fields: [labelId], references: [id], onDelete: Cascade)
 
   @@id([taskId, labelId])
 }
@@ -149,7 +165,7 @@ model Comment {
   createdAt DateTime  @default(now())
   editedAt  DateTime?
 
-  task   Task @relation(fields: [taskId], references: [id])
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id])
 }
 
@@ -161,6 +177,6 @@ model ActivityLog {
   metadata  Json
   createdAt DateTime @default(now())
 
-  task  Task @relation(fields: [taskId], references: [id])
+  task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
   actor User @relation(fields: [actorId], references: [id])
 }

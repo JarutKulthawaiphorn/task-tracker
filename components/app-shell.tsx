@@ -9,7 +9,6 @@ interface AppShellProps {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
-  showSearch?: boolean;
   children: React.ReactNode;
 }
 
@@ -18,7 +17,6 @@ export default async function AppShell({
   title,
   subtitle,
   actions,
-  showSearch = true,
   children,
 }: AppShellProps) {
   const session = await auth();
@@ -30,7 +28,7 @@ export default async function AppShell({
     <div className={styles.shell}>
       <Sidebar user={user} projects={projects} />
       <div className={styles.main}>
-        <Topbar title={title} subtitle={subtitle} actions={actions} showSearch={showSearch} />
+        <Topbar title={title} subtitle={subtitle} actions={actions} />
         <div className={styles.content}>{children}</div>
       </div>
     </div>

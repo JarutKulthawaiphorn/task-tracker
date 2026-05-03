@@ -22,6 +22,13 @@
     color: var(--text-muted);
 }
 
+.taskTitle {
+    display: block;
+    margin-top: 1px;
+    font-size: var(--font-sm);
+    color: var(--text);
+}
+
 .activityTime {
     font-size: var(--font-xs);
     color: var(--text-xs);

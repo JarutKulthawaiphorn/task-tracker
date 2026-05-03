@@ -3,27 +3,50 @@
 import { useState } from 'react';
 import TaskDetailPanel from '@/components/task-detail-panel';
 import SearchBar from './search-bar';
-import SearchFilters, { type FilterId } from './search-filters';
+import SearchFilters, { type SearchFilterState } from './search-filters';
 import SearchResults from './search-results';
-import type { Task, Project } from '@/types';
+import type { Task, Project, UserBasic } from '@/types';
 import styles from './search-view.module.css';
 
 export type SearchViewProps = {
   tasks: Task[];
   projects: Project[];
+  users: UserBasic[];
 };
 
 /* Orchestrates search state, filtering, and grouping */
-export default function SearchView({ tasks, projects }: SearchViewProps) {
+export default function SearchView({ tasks, projects, users }: SearchViewProps) {
   const [query, setQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<FilterId>('all');
+  const [filters, setFilters] = useState<SearchFilterState>({
+    status: 'all',
+    priority: 'all',
+    due: 'all',
+  });
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const now = new Date();
+  const todayInput = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
 
-  /* Filter tasks by query + status chip */
   const results = tasks.filter((t) => {
-    const matchesQuery = !query || t.title.toLowerCase().includes(query.toLowerCase());
-    const matchesFilter = activeFilter === 'all' || t.status === activeFilter;
-    return matchesQuery && matchesFilter;
+    const lowerQuery = query.toLowerCase();
+    const project = projects.find((item) => item.id === t.project);
+    const matchesQuery =
+      !lowerQuery ||
+      t.title.toLowerCase().includes(lowerQuery) ||
+      t.description.toLowerCase().includes(lowerQuery) ||
+      project?.name.toLowerCase().includes(lowerQuery);
+
+    if (!matchesQuery) return false;
+    if (filters.status !== 'all' && t.status !== filters.status) return false;
+    if (filters.priority !== 'all' && t.priority !== filters.priority) return false;
+    if (filters.due === 'today' && t.dueDateInput !== todayInput) return false;
+    if (filters.due === 'upcoming' && (!t.dueDateInput || t.overdue || t.dueDateInput === todayInput)) return false;
+    if (filters.due === 'overdue' && !t.overdue) return false;
+    if (filters.due === 'none' && t.dueDateInput) return false;
+    return true;
   });
 
   /* Group results by project */
@@ -37,7 +60,11 @@ export default function SearchView({ tasks, projects }: SearchViewProps) {
   return (
     <div className={styles.content}>
       <SearchBar query={query} onQueryChange={setQuery} />
-      <SearchFilters activeFilter={activeFilter} onFilterChange={setActiveFilter} />
+      <SearchFilters
+        filters={filters}
+        onFilterChange={(key, value) => setFilters((current) => ({ ...current, [key]: value }))}
+        onClearFilters={() => setFilters({ status: 'all', priority: 'all', due: 'all' })}
+      />
       <SearchResults
         query={query}
         grouped={grouped}
@@ -46,7 +73,13 @@ export default function SearchView({ tasks, projects }: SearchViewProps) {
         onOpenTask={setSelectedTask}
       />
       {selectedTask && (
-        <TaskDetailPanel key={selectedTask.id} task={selectedTask} onClose={() => setSelectedTask(null)} />
+        <TaskDetailPanel
+          key={selectedTask.id}
+          task={selectedTask}
+          onClose={() => setSelectedTask(null)}
+          projects={projects}
+          users={users}
+        />
       )}
     </div>
   );

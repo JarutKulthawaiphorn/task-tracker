@@ -5,8 +5,21 @@
   flex-wrap: wrap;
 }
 
-.chip {
-  padding: 5px 12px;
+.filterField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterLabel {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.select {
+  padding: 6px 28px 6px 10px;
   font-size: var(--font-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
@@ -14,17 +27,39 @@
   color: var(--text-muted);
   cursor: pointer;
   font-family: inherit;
-  font-weight: 400;
-  transition: all 0.12s;
+  min-width: 132px;
 }
 
-.chip:hover {
-  border-color: var(--border-hover);
-}
-
-.chipActive {
+.select:focus {
+  outline: none;
   border-color: var(--primary);
-  background: var(--primary-bg);
-  color: var(--primary);
-  font-weight: 600;
+}
+
+.clearBtn {
+  padding: 6px 12px;
+  font-size: var(--font-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: var(--bg);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.clearBtn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .filterField,
+  .select,
+  .clearBtn {
+    width: 100%;
+  }
+
+  .filterField {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

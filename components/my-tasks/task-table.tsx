@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useActionState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
 import NewTaskButton from '@/components/tasks/new-task-button';
@@ -8,16 +8,22 @@ import PriorityBadge from '@/components/priority-badge';
 import StatusBadge from '@/components/status-badge';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
-import { updateTaskStatusAction } from '@/app/tasks/actions';
-import type { Task, Project, TaskStatus } from '@/types';
+import { deleteTasksAction, type TaskFormState } from '@/app/tasks/actions';
+import type { Task, Project } from '@/types';
 import styles from './task-table.module.css';
 
 export type TaskTableProps = {
   open: Task[];
   done: Task[];
   projects: Project[];
+  selectedTaskIds: string[];
+  onSelectionChange: (taskIds: string[]) => void;
+  onToggleSelected: (taskId: string) => void;
+  onClearSelected: () => void;
   onOpenTask: (t: Task) => void;
 };
+
+const initialDeleteState: TaskFormState = { error: '', success: '' };
 
 function findProject(projects: Project[], id: string): Project | null {
   return projects.find((p) => p.id === id) ?? null;
@@ -27,14 +33,72 @@ export default function TaskTable({
   open,
   done,
   projects,
+  selectedTaskIds,
+  onSelectionChange,
+  onToggleSelected,
+  onClearSelected,
   onOpenTask,
 }: TaskTableProps) {
+  const router = useRouter();
+  const [deleteState, deleteAction, deletePending] = useActionState(deleteTasksAction, initialDeleteState);
+  const visibleTaskIds = [...open, ...done].map((task) => task.id);
+  const selectedTaskIdSet = new Set(selectedTaskIds);
+  const selectedVisibleCount = visibleTaskIds.filter((taskId) => selectedTaskIdSet.has(taskId)).length;
+  const allVisibleSelected = visibleTaskIds.length > 0 && selectedVisibleCount === visibleTaskIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
+
+  useEffect(() => {
+    if (!deleteState.success) return;
+    onClearSelected();
+    router.refresh();
+  }, [deleteState.success, onClearSelected, router]);
+
+  function toggleAllVisible() {
+    const visibleTaskIdSet = new Set(visibleTaskIds);
+
+    if (allVisibleSelected) {
+      onSelectionChange(selectedTaskIds.filter((taskId) => !visibleTaskIdSet.has(taskId)));
+      return;
+    }
+
+    const nextSelection = [
+      ...selectedTaskIds,
+      ...visibleTaskIds.filter((taskId) => !selectedTaskIdSet.has(taskId)),
+    ];
+    onSelectionChange(nextSelection);
+  }
+
   return (
     <div className={styles.tableWrap}>
+      {selectedTaskIds.length > 0 && (
+        <form action={deleteAction} className={styles.selectionBar}>
+          {selectedTaskIds.map((taskId) => (
+            <input key={taskId} type="hidden" name="taskIds" value={taskId} />
+          ))}
+          <span className={styles.selectionText}>
+            {selectedTaskIds.length} selected
+          </span>
+          <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+            {deletePending ? 'Deleting...' : 'Delete'}
+          </Btn>
+          <Btn type="button" variant="ghost" size="sm" onClick={onClearSelected} disabled={deletePending}>
+            Clear
+          </Btn>
+          {deleteState.error && <span className={styles.deleteError}>{deleteState.error}</span>}
+        </form>
+      )}
+
       <table className={styles.table}>
         <thead>
           <tr className={styles.thead}>
-            <ColHeader width="20px">{''}</ColHeader>
+            <ColHeader width="36px">
+              <SelectAllCheckbox
+                selected={allVisibleSelected}
+                partial={someVisibleSelected}
+                disabled={visibleTaskIds.length === 0}
+                onToggle={toggleAllVisible}
+              />
+            </ColHeader>
             <ColHeader>Task</ColHeader>
             <ColHeader width="130px">Project</ColHeader>
             <ColHeader width="90px">Priority</ColHeader>
@@ -45,12 +109,14 @@ export default function TaskTable({
           </tr>
         </thead>
         <tbody>
-          <SectionHeader label="Open" count={open.length} defaultOpen />
-          {open.map((task, i) => (
+          <SectionHeader label="Open" count={open.length} />
+          {open.map((task) => (
             <TaskRow
-              key={i}
+              key={task.id}
               task={task}
               project={findProject(projects, task.project)}
+              selected={selectedTaskIds.includes(task.id)}
+              onToggleSelected={onToggleSelected}
               onOpen={onOpenTask}
             />
           ))}
@@ -63,12 +129,14 @@ export default function TaskTable({
 
           {done.length > 0 && (
             <>
-              <SectionHeader label="Completed" count={done.length} defaultOpen={false} />
-              {done.map((task, i) => (
+              <SectionHeader label="Completed" count={done.length} />
+              {done.map((task) => (
                 <TaskRow
-                  key={i}
+                  key={task.id}
                   task={task}
                   project={findProject(projects, task.project)}
+                  selected={selectedTaskIds.includes(task.id)}
+                  onToggleSelected={onToggleSelected}
                   onOpen={onOpenTask}
                 />
               ))}
@@ -80,6 +148,33 @@ export default function TaskTable({
   );
 }
 
+function SelectAllCheckbox({
+  selected,
+  partial,
+  disabled,
+  onToggle,
+}: {
+  selected: boolean;
+  partial: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.checkbox}
+      data-selected={selected}
+      data-partial={partial}
+      disabled={disabled}
+      onClick={onToggle}
+      aria-label={selected ? 'Unselect all visible tasks' : 'Select all visible tasks'}
+      aria-pressed={selected}
+    >
+      {selected && <Icon name="check" size={10} color="#fff" />}
+    </button>
+  );
+}
+
 function ColHeader({ children, width }: { children: React.ReactNode; width?: string }) {
   return (
     <th className={styles.th} style={{ width }}>
@@ -88,66 +183,49 @@ function ColHeader({ children, width }: { children: React.ReactNode; width?: str
   );
 }
 
-function SectionHeader({ label, count, defaultOpen }: { label: string; count: number; defaultOpen: boolean }) {
-  const [open, setOpen] = useState(defaultOpen);
-
+function SectionHeader({ label, count }: { label: string; count: number }) {
   return (
     <tr>
       <td colSpan={8} className={styles.sectionHeaderCell}>
-        <button className={styles.sectionHeader} onClick={() => setOpen((o) => !o)}>
-          <span
-            className={styles.chevron}
-            style={{ transform: open ? 'rotate(90deg)' : 'rotate(0deg)' }}
-          >
-            <Icon name="chevRight" size={13} />
-          </span>
+        <div className={styles.sectionHeader}>
           <span className={styles.sectionLabel}>{label}</span>
           <span className={styles.sectionCount}>{count}</span>
-        </button>
+        </div>
       </td>
     </tr>
   );
 }
 
-function TaskRow({ task, project, onOpen }: { task: Task; project: Project | null; onOpen: (t: Task) => void }) {
-  const [hovered, setHovered] = useState(false);
-  const [isPending, startTransition] = useTransition();
-  const router = useRouter();
-
-  function toggleDone(event: React.MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    const nextStatus: TaskStatus = task.status === 'done' ? 'todo' : 'done';
-
-    startTransition(async () => {
-      const result = await updateTaskStatusAction(task.id, nextStatus);
-      if (!result.error) router.refresh();
-    });
-  }
-
+function TaskRow({
+  task,
+  project,
+  selected,
+  onToggleSelected,
+  onOpen,
+}: {
+  task: Task;
+  project: Project | null;
+  selected: boolean;
+  onToggleSelected: (taskId: string) => void;
+  onOpen: (t: Task) => void;
+}) {
   return (
     <tr
-      className={styles.tr}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
+      className={`${styles.tr} ${task.overdue ? styles.trOverdue : ''} ${selected ? styles.trSelected : ''}`}
       onClick={() => onOpen(task)}
-      style={{
-        background: hovered ? 'var(--bg)' : task.overdue ? '#FFF7F7' : '',
-      }}
     >
       <td className={styles.tdCheck}>
         <button
           type="button"
           className={styles.checkbox}
-          style={{
-            borderColor: task.status === 'done' ? 'var(--success)' : 'var(--border)',
-            background: task.status === 'done' ? 'var(--success)' : 'transparent',
-            opacity: isPending ? 0.5 : 1,
+          data-selected={selected}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSelected(task.id);
           }}
-          onClick={toggleDone}
-          disabled={isPending}
-          aria-label={task.status === 'done' ? 'Mark task open' : 'Mark task done'}
+          aria-label={selected ? 'Unselect task' : 'Select task for delete'}
         >
-          {task.status === 'done' && <Icon name="check" size={10} color="#fff" />}
+          {selected && <Icon name="check" size={10} color="#fff" />}
         </button>
       </td>
       <td className={styles.tdTask}>
@@ -161,9 +239,9 @@ function TaskRow({ task, project, onOpen }: { task: Task; project: Project | nul
           >
             {task.title}
           </span>
-          {task.subtasks.length > 0 && (
+          {task.subtaskTotal > 0 && (
             <span className={styles.subtaskPill}>
-              {task.subtasks.filter((s) => s.done).length}/{task.subtasks.length}
+              {task.subtaskDone}/{task.subtaskTotal}
             </span>
           )}
         </div>
@@ -188,15 +266,15 @@ function TaskRow({ task, project, onOpen }: { task: Task; project: Project | nul
       <td className={styles.td}>
         <div className={styles.assignees}>
           {task.assignees.map((u, i) => (
-            <div key={i} style={{ marginLeft: i === 0 ? 0 : -5 }}>
+            <div key={u.id} style={{ marginLeft: i === 0 ? 0 : -5 }}>
               <Avatar name={u.name} avatarUrl={u.avatarUrl} size={22} />
             </div>
           ))}
         </div>
       </td>
       <td className={styles.td}><StatusBadge status={task.status} /></td>
-      <td className={styles.td} style={{ opacity: hovered ? 1 : 0, transition: 'opacity 0.12s' }}>
-        <Btn variant="ghost" size="sm" style={{ padding: '3px 8px', fontSize: 'var(--font-xs)' }}>Edit</Btn>
+      <td className={styles.td}>
+        <span className={styles.editHint}>Edit</span>
       </td>
     </tr>
   );

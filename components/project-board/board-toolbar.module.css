@@ -6,6 +6,7 @@
   align-items: center;
   background: var(--surface);
   flex-shrink: 0;
+  flex-wrap: wrap;
 }
 
 .breadcrumbLink {
@@ -32,7 +33,20 @@
   flex: 1;
 }
 
-.filterBtn {
+.filterField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterLabel {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.filterSelect {
   padding: 5px 10px;
   font-size: var(--font-sm);
   border: 1px solid var(--border);
@@ -41,6 +55,28 @@
   cursor: pointer;
   color: var(--text-muted);
   font-family: inherit;
+  min-width: 128px;
+}
+
+.filterSelect:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.clearBtn {
+  padding: 5px 10px;
+  font-size: var(--font-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-family: inherit;
+}
+
+.clearBtn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
 }
 
 .divider {
@@ -70,4 +106,22 @@
   background: var(--primary-bg);
   color: var(--primary);
   font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .toolbarSpacer,
+  .divider {
+    display: none;
+  }
+
+  .filterField,
+  .filterSelect,
+  .clearBtn {
+    width: 100%;
+  }
+
+  .filterField {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

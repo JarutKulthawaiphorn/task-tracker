@@ -1,14 +1,28 @@
 .filters {
-  padding: 8px 20px;
+  padding: 10px 20px;
   display: flex;
   gap: 8px;
   align-items: center;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
 }
 
-.filterBtn {
-  padding: 4px 10px;
+.filterField {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filterLabel {
+  font-size: var(--font-xs);
+  color: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.filterSelect {
+  padding: 5px 28px 5px 10px;
   font-size: var(--font-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -16,4 +30,39 @@
   cursor: pointer;
   color: var(--text-muted);
   font-family: inherit;
+  min-width: 128px;
+}
+
+.filterSelect:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.clearBtn {
+  padding: 5px 10px;
+  font-size: var(--font-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  cursor: pointer;
+  color: var(--text-muted);
+  font-family: inherit;
+}
+
+.clearBtn:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+@media (max-width: 640px) {
+  .filterField,
+  .filterSelect,
+  .clearBtn {
+    width: 100%;
+  }
+
+  .filterField {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }

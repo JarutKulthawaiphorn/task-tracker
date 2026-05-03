@@ -16,3 +16,21 @@
   flex: 1;
   overflow: auto;
 }
+
+@media (max-width: 760px) {
+  .shell {
+    min-height: 100dvh;
+    height: auto;
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .main {
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .content {
+    overflow: visible;
+  }
+}

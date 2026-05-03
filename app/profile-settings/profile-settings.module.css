@@ -232,10 +232,15 @@
   transition: background 0.2s;
   border: none;
   flex-shrink: 0;
+  background: var(--border);
+}
+
+.toggle[data-on="true"] {
+  background: var(--primary);
 }
 
 .toggle:disabled {
-  cursor: not-allowed;
+  cursor: wait;
   opacity: 0.6;
 }
 
@@ -248,4 +253,91 @@
   background: #fff;
   box-shadow: var(--shadow-sm);
   transition: left 0.2s;
+  left: 2px;
+}
+
+.toggle[data-on="true"] .toggleThumb {
+  left: 18px;
+}
+
+/* Confirmation dialog */
+.confirmLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.confirmDialog {
+  width: min(380px, 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  padding: 18px;
+}
+
+.confirmIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  margin-bottom: 12px;
+}
+
+.confirmTitle {
+  color: var(--text);
+  font-size: var(--font-md);
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.confirmText {
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 700px) {
+  .layout {
+    flex-direction: column;
+  }
+
+  .subNav {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px 12px;
+  }
+
+  .content {
+    max-width: none;
+    padding: 20px 16px;
+  }
+
+  .field {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fieldLabel {
+    width: auto;
+  }
 }

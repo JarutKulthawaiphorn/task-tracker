@@ -2,12 +2,10 @@
 
 import { useState } from 'react';
 import TaskDetailPanel from '@/components/task-detail-panel';
-import BoardToolbar, { type ViewId } from './board-toolbar';
+import BoardToolbar, { type BoardFilterState, type ViewId } from './board-toolbar';
 import BoardView, { type BoardColumn } from './board-view';
 import ListView from './list-view';
-import Icon from '@/components/icon';
 import type { Task, Project, UserBasic } from '@/types';
-import styles from './project-board-view.module.css';
 
 export type ProjectBoardViewProps = {
   project: Project;
@@ -19,8 +17,28 @@ export type ProjectBoardViewProps = {
 export default function ProjectBoardView({ project, tasks, users }: ProjectBoardViewProps) {
   const [view, setView] = useState<ViewId>('board');
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [filters, setFilters] = useState<BoardFilterState>({
+    priority: 'all',
+    assigneeId: 'all',
+    due: 'all',
+  });
+  const now = new Date();
+  const todayInput = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
 
-  const projectTasks = tasks.filter((t) => t.project === project.id);
+  const projectTasks = tasks.filter((t) => {
+    if (t.project !== project.id) return false;
+    if (filters.priority !== 'all' && t.priority !== filters.priority) return false;
+    if (filters.assigneeId !== 'all' && !t.assignees.some((user) => user.id === filters.assigneeId)) return false;
+    if (filters.due === 'today' && t.dueDateInput !== todayInput) return false;
+    if (filters.due === 'upcoming' && (!t.dueDateInput || t.overdue || t.dueDateInput === todayInput)) return false;
+    if (filters.due === 'overdue' && !t.overdue) return false;
+    if (filters.due === 'none' && t.dueDateInput) return false;
+    return true;
+  });
 
   const columns: BoardColumn[] = [
     { id: 'todo',        label: 'To Do',      color: 'var(--text-muted)', tasks: projectTasks.filter((t) => t.status === 'todo') },
@@ -30,19 +48,21 @@ export default function ProjectBoardView({ project, tasks, users }: ProjectBoard
 
   return (
     <>
-      <BoardToolbar projectName={project.name} view={view} onViewChange={setView} />
+      <BoardToolbar
+        projectName={project.name}
+        view={view}
+        filters={filters}
+        users={users}
+        onViewChange={setView}
+        onFilterChange={(key, value) => setFilters((current) => ({ ...current, [key]: value }))}
+        onClearFilters={() => setFilters({ priority: 'all', assigneeId: 'all', due: 'all' })}
+      />
 
       {view === 'board' && (
         <BoardView project={project} columns={columns} onOpenTask={setSelectedTask} />
       )}
       {view === 'list' && (
         <ListView tasks={projectTasks} onOpenTask={setSelectedTask} />
-      )}
-      {view === 'calendar' && (
-        <div className={styles.calPlaceholder}>
-          <Icon name="calendar" size={36} color="var(--text-xs)" />
-          <p className={styles.calText}>Calendar view coming soon</p>
-        </div>
       )}
 
       {selectedTask && (

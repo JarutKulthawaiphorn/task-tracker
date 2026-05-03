@@ -88,6 +88,18 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Added `DIRECT_URL` as the preferred Prisma CLI connection string, while `DATABASE_URL` stays focused on the running app.
 - Applied the existing migrations to Neon and confirmed the production build still passes.
 
+### 2026-05-03 - Task Workspace UX Pass
+
+- Practiced client-side filters: the full task list still comes from the server, then React state narrows what is visible without another database query.
+- Practiced Server Actions for mutations: delete, status, priority, and due-date changes still validate the signed-in user and task ownership on the server before Prisma writes.
+- Practiced optimistic UI: the task detail panel updates dropdown/date values immediately, then refreshes the route after the server confirms the change.
+- Practiced client router caching vocabulary: `staleTimes` lets the browser reuse recent page payloads briefly during navigation, while `revalidatePath` still refreshes data after writes.
+- Practiced responsive design basics: mobile support often means changing layout flow, wrapping controls, and allowing wide data tables to scroll horizontally.
+- Practiced destructive-action UX: list checkboxes now mean multi-select, while delete buttons open a confirmation dialog before the Server Action deletes task data.
+- Practiced notification architecture: a user preference controls intent, a scheduled route does delivery work, and a join table prevents duplicate notification emails.
+- Practiced date-window logic: "due today" should compare against the start of today and start of tomorrow, not "now plus 24 hours".
+- Practiced bulk-selection UX: a header checkbox can represent none, some, or all visible rows, while row checkboxes still control one task at a time.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |

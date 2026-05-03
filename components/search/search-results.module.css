@@ -71,20 +71,10 @@
   background: var(--bg);
 }
 
-.checkbox {
-  width: 15px;
-  height: 15px;
-  border-radius: 4px;
-  border: 1.5px solid;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
 .resultTitle {
   flex: 1;
   font-size: var(--font-base);
+  min-width: 160px;
 }
 
 .dueDate {
@@ -94,4 +84,16 @@
 
 .assignees {
   display: flex;
+}
+
+@media (max-width: 700px) {
+  .resultRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .resultTitle {
+    width: 100%;
+    min-width: 0;
+  }
 }

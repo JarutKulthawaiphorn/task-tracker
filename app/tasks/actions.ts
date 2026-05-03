@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { canAccessProject, canAccessTask } from '@/lib/queries';
-import type { Comment, TaskPriority, TaskStatus } from '@/types';
+import { canAccessProject, canAccessTask, getTaskDetail } from '@/lib/queries';
+import type { Comment, TaskDetail, TaskPriority, TaskStatus } from '@/types';
 
 const TASK_STATUSES = new Set<TaskStatus>(['todo', 'in_progress', 'done', 'archived']);
 const TASK_PRIORITIES = new Set<TaskPriority>(['low', 'medium', 'high', 'urgent']);
@@ -17,6 +17,29 @@ export interface TaskFormState {
 export interface CommentFormState {
   error: string;
   comment: Comment | null;
+}
+
+export interface TaskDetailResult {
+  taskDetail: TaskDetail | null;
+  error: string;
+}
+
+export async function loadTaskDetailAction(taskId: string): Promise<TaskDetailResult> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { taskDetail: null, error: 'You must be logged in.' };
+  }
+
+  const trimmedId = taskId.trim();
+  if (!trimmedId) {
+    return { taskDetail: null, error: 'Task is missing.' };
+  }
+
+  const detail = await getTaskDetail(trimmedId, session.user.id);
+  if (!detail) {
+    return { taskDetail: null, error: 'Task not found.' };
+  }
+  return { taskDetail: detail, error: '' };
 }
 
 function revalidateTaskViews() {
@@ -170,10 +193,20 @@ export async function updateTaskPriorityAction(taskId: string, priority: TaskPri
   }
 
   try {
-    await prisma.task.update({
-      where: { id: taskId },
-      data: { priority },
-    });
+    await prisma.$transaction([
+      prisma.task.update({
+        where: { id: taskId },
+        data: { priority },
+      }),
+      prisma.activityLog.create({
+        data: {
+          taskId,
+          actorId: userId,
+          action: `changed priority to ${priority}`,
+          metadata: { priority },
+        },
+      }),
+    ]);
   } catch (error) {
     console.error(`[tasks] priority update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the task priority.' };
@@ -181,6 +214,119 @@ export async function updateTaskPriorityAction(taskId: string, priority: TaskPri
 
   revalidateTaskViews();
   return { error: '' };
+}
+
+export async function updateTaskDueDateAction(taskId: string, dueDateValue: string): Promise<{ error: string }> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: 'You must be logged in.' };
+  }
+  const userId = session.user.id;
+
+  const rawDueDate = dueDateValue.trim();
+  const dueDate = normalizeOptionalDate(rawDueDate);
+  if (rawDueDate && !dueDate) {
+    return { error: 'Invalid due date.' };
+  }
+
+  const canUpdateTask = await canAccessTask(taskId, userId);
+  if (!canUpdateTask) {
+    return { error: 'Task not found.' };
+  }
+
+  try {
+    await prisma.$transaction([
+      prisma.task.update({
+        where: { id: taskId },
+        data: { dueDate },
+      }),
+      // Clear "due soon" send history so a re-emails can fire if the date moves back.
+      prisma.taskDueSoonEmail.deleteMany({
+        where: { taskId },
+      }),
+      prisma.activityLog.create({
+        data: {
+          taskId,
+          actorId: userId,
+          action: rawDueDate ? `changed due date to ${rawDueDate}` : 'cleared the due date',
+          metadata: { dueDate: rawDueDate || null },
+        },
+      }),
+    ]);
+  } catch (error) {
+    console.error(`[tasks] due date update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return { error: 'Could not update the due date.' };
+  }
+
+  revalidateTaskViews();
+  return { error: '' };
+}
+
+export async function deleteTasksAction(
+  _previousState: TaskFormState,
+  formData: FormData
+): Promise<TaskFormState> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: 'You must be logged in.', success: '' };
+  }
+  const userId = session.user.id;
+
+  const taskIds = [...new Set(formData.getAll('taskIds').map((value) => String(value).trim()).filter(Boolean))];
+  if (taskIds.length === 0) {
+    return { error: 'Select at least one task to delete.', success: '' };
+  }
+
+  const ownedTasks = await prisma.task.findMany({
+    where: { id: { in: taskIds }, project: { ownerId: userId } },
+    select: { id: true },
+  });
+
+  if (ownedTasks.length !== taskIds.length) {
+    return { error: 'One or more tasks could not be found.', success: '' };
+  }
+
+  const deleteLevels: string[][] = [taskIds];
+  const allTaskIds = new Set(taskIds);
+  let parentIds = taskIds;
+
+  while (parentIds.length > 0) {
+    const childTasks = await prisma.task.findMany({
+      where: { parentTaskId: { in: parentIds }, project: { ownerId: userId } },
+      select: { id: true },
+    });
+
+    const childIds = childTasks.map((task) => task.id).filter((id) => !allTaskIds.has(id));
+    if (childIds.length === 0) break;
+
+    deleteLevels.push(childIds);
+    childIds.forEach((id) => allTaskIds.add(id));
+    parentIds = childIds;
+  }
+
+  const idsToDelete = [...allTaskIds];
+
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.activityLog.deleteMany({ where: { taskId: { in: idsToDelete } } });
+      await tx.comment.deleteMany({ where: { taskId: { in: idsToDelete } } });
+      await tx.taskLabel.deleteMany({ where: { taskId: { in: idsToDelete } } });
+      await tx.taskAssignee.deleteMany({ where: { taskId: { in: idsToDelete } } });
+
+      for (const level of [...deleteLevels].reverse()) {
+        await tx.task.deleteMany({ where: { id: { in: level } } });
+      }
+    });
+  } catch (error) {
+    console.error(`[tasks] delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return { error: 'Could not delete the selected tasks.', success: '' };
+  }
+
+  revalidateTaskViews();
+  return {
+    error: '',
+    success: taskIds.length === 1 ? 'Task deleted.' : `${taskIds.length} tasks deleted.`,
+  };
 }
 
 export async function updateTaskDescriptionAction(

@@ -7,8 +7,19 @@ import Avatar from '@/components/avatar';
 import Icon from '@/components/icon';
 import Btn from '@/components/btn';
 import InputField from '@/components/input-field';
-import { setPasswordAction, changePasswordAction, updateProfileAction } from './actions';
-import type { PasswordFormState, ProfileFormState } from './actions';
+import {
+  changePasswordAction,
+  deleteAccountAction,
+  setPasswordAction,
+  updateNotificationSettingsAction,
+  updateProfileAction,
+} from './actions';
+import type {
+  DeleteAccountFormState,
+  NotificationFormState,
+  PasswordFormState,
+  ProfileFormState,
+} from './actions';
 import { PASSWORD_MIN_LENGTH } from '@/lib/validate-password';
 import styles from './profile-settings.module.css';
 
@@ -23,14 +34,22 @@ interface ProfileUser {
 export interface ProfileSettingsViewProps {
   user: ProfileUser;
   hasPassword: boolean;
+  emailTaskDueSoon: boolean;
   showPasswordSetBanner: boolean;
 }
 
 const initialPasswordState: PasswordFormState = { error: '', success: '' };
 const initialProfileState: ProfileFormState = { error: '', success: '' };
+const initialNotificationState: NotificationFormState = { error: '', success: '' };
+const initialDeleteAccountState: DeleteAccountFormState = { error: '', success: '' };
 
 /* Client-side tab switcher for profile settings */
-export default function ProfileSettingsView({ user, hasPassword, showPasswordSetBanner }: ProfileSettingsViewProps) {
+export default function ProfileSettingsView({
+  user,
+  hasPassword,
+  emailTaskDueSoon,
+  showPasswordSetBanner,
+}: ProfileSettingsViewProps) {
   const [activeTab, setActiveTab] = useState<TabId>(showPasswordSetBanner ? 'password' : 'profile');
 
   const tabs: { id: TabId; label: string; icon: string }[] = [
@@ -60,7 +79,7 @@ export default function ProfileSettingsView({ user, hasPassword, showPasswordSet
         {showPasswordSetBanner && <PasswordSetBanner />}
         {activeTab === 'profile'       && <ProfileTab user={user} />}
         {activeTab === 'password'      && <PasswordTab hasPassword={hasPassword} />}
-        {activeTab === 'notifications' && <NotificationsTab />}
+        {activeTab === 'notifications' && <NotificationsTab emailTaskDueSoon={emailTaskDueSoon} />}
       </div>
     </div>
   );
@@ -101,7 +120,24 @@ function ProfileTab({ user }: { user: ProfileUser }) {
   const [name, setName]   = useState(user.name);
   const [avatarUrl, setAvatarUrl] = useState(user.avatarUrl ?? '');
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [state, formAction, pending] = useActionState(updateProfileAction, initialProfileState);
+
+  async function deleteAndSignOut(
+    previousState: DeleteAccountFormState,
+    formData: FormData
+  ): Promise<DeleteAccountFormState> {
+    const result = await deleteAccountAction(previousState, formData);
+    if (!result.error) {
+      await signOut({ callbackUrl: '/login' });
+    }
+    return result;
+  }
+
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteAndSignOut,
+    initialDeleteAccountState
+  );
 
   function handleLogout() {
     setIsSigningOut(true);
@@ -154,10 +190,48 @@ function ProfileTab({ user }: { user: ProfileUser }) {
       </SettingSection>
 
       <SettingSection title="Danger zone">
-        <SettingField label="Delete account" hint="Account deletion is not enabled in this MVP deployment.">
-          <Btn variant="danger" disabled>Delete account</Btn>
+        <SettingField label="Delete account" hint="This permanently deletes your account, projects, tasks, comments, and settings.">
+          <Btn variant="danger" onClick={() => setShowDeleteConfirm(true)} disabled={deletePending}>
+            Delete account
+          </Btn>
         </SettingField>
+        {deleteState.error && <p className={styles.error}>{deleteState.error}</p>}
       </SettingSection>
+
+      {showDeleteConfirm && (
+        <div
+          className={styles.confirmLayer}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm delete account"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div className={styles.confirmDialog} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.confirmIcon}>
+              <Icon name="trash" size={18} />
+            </div>
+            <h3 className={styles.confirmTitle}>Delete account?</h3>
+            <p className={styles.confirmText}>
+              This permanently deletes <strong>{user.email}</strong> and all task data owned by this account.
+            </p>
+            {deleteState.error && <p className={styles.error}>{deleteState.error}</p>}
+            <form action={deleteAction} className={styles.confirmActions}>
+              <Btn
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deletePending}
+              >
+                Cancel
+              </Btn>
+              <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+                {deletePending ? 'Deleting...' : 'Delete account'}
+              </Btn>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 }
@@ -259,39 +333,56 @@ function ChangePasswordForm() {
   );
 }
 
-/* Notification preferences are display-only until a settings table exists. */
-function NotificationsTab() {
-  const items = [
-    { label: 'Task assigned to me',        defaultOn: true  },
-    { label: 'Task due soon (24h before)', defaultOn: true  },
-    { label: '@mentions in comments',      defaultOn: true  },
-    { label: 'Status changes on my tasks', defaultOn: false },
-    { label: 'Weekly digest',              defaultOn: false },
-  ];
+function NotificationsTab({ emailTaskDueSoon }: { emailTaskDueSoon: boolean }) {
+  const [enabled, setEnabled] = useState(emailTaskDueSoon);
+
+  async function saveNotificationSettings(
+    previousState: NotificationFormState,
+    formData: FormData
+  ): Promise<NotificationFormState> {
+    const nextEnabled = formData.get('emailTaskDueSoon') === 'on';
+    const result = await updateNotificationSettingsAction(previousState, formData);
+    if (!result.error) setEnabled(nextEnabled);
+    return result;
+  }
+
+  const [state, formAction, pending] = useActionState(saveNotificationSettings, initialNotificationState);
 
   return (
-    <SettingSection title="Email notifications" description="Notification preferences are not persisted in this MVP yet.">
-      {items.map((item, i) => (
-        <NotifToggle key={i} label={item.label} defaultOn={item.defaultOn} disabled />
-      ))}
+    <SettingSection
+      title="Email notifications"
+      description="Taskr sends this email once for each open assigned task when its due date is today."
+    >
+      {state.error && <p className={styles.error}>{state.error}</p>}
+      {state.success && <p className={styles.success}>{state.success}</p>}
+      <form action={formAction}>
+        <NotifToggle
+          label="Task due today"
+          enabled={enabled}
+          pending={pending}
+        />
+      </form>
     </SettingSection>
   );
 }
 
 /* Single notification toggle row */
-function NotifToggle({ label, defaultOn, disabled }: { label: string; defaultOn: boolean; disabled?: boolean }) {
-  const [on, setOn] = useState(defaultOn);
+function NotifToggle({ label, enabled, pending }: { label: string; enabled: boolean; pending: boolean }) {
+  const nextValue = enabled ? 'off' : 'on';
+
   return (
     <div className={styles.notifRow}>
       <span className={styles.notifLabel}>{label}</span>
+      <input type="hidden" name="emailTaskDueSoon" value={nextValue} />
       <button
-        type="button"
-        disabled={disabled}
+        type="submit"
+        disabled={pending}
         className={styles.toggle}
-        style={{ background: on ? 'var(--primary)' : 'var(--border)' }}
-        onClick={() => setOn((v) => !v)}
+        data-on={enabled}
+        aria-pressed={enabled}
+        aria-label={enabled ? 'Turn off task due today emails' : 'Turn on task due today emails'}
       >
-        <span className={styles.toggleThumb} style={{ left: on ? 18 : 2 }} />
+        <span className={styles.toggleThumb} />
       </button>
     </div>
   );

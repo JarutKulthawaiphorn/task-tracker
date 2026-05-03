@@ -2,10 +2,13 @@
 
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Task, Project, TaskPriority, TaskStatus, UserBasic } from '@/types';
+import type { Subtask, Task, TaskDetail, Project, TaskPriority, TaskStatus, UserBasic } from '@/types';
 import {
   addTaskCommentAction,
+  deleteTasksAction,
+  loadTaskDetailAction,
   updateTaskDescriptionAction,
+  updateTaskDueDateAction,
   updateTaskPriorityAction,
   updateTaskStatusAction,
   type CommentFormState,
@@ -27,12 +30,49 @@ interface TaskDetailPanelProps {
 
 const initialDescriptionState: TaskFormState = { error: '', success: '' };
 const initialCommentState: CommentFormState = { error: '', comment: null };
+const initialDeleteState: TaskFormState = { error: '', success: '' };
 
 export default function TaskDetailPanel({ task, onClose, projects = [], users = [] }: TaskDetailPanelProps) {
   const router = useRouter();
+  const [status, setStatus] = useState(task.status);
+  const [priority, setPriority] = useState(task.priority);
+  const [dueDateValue, setDueDateValue] = useState(task.dueDateInput);
+  const [fieldError, setFieldError] = useState('');
   const [description, setDescription] = useState(task.description);
-  const [subtasks, setSubtasks] = useState(task.subtasks ?? []);
+  const [subtasks, setSubtasks] = useState<Subtask[]>([]);
+  const [detail, setDetail] = useState<TaskDetail | null>(null);
+  const [detailLoading, setDetailLoading] = useState(true);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isFieldPending, startFieldTransition] = useTransition();
+
+  // Fetch heavy fields (full subtasks, comments, activity) when the panel opens.
+  // The parent passes key={task.id}, so this component remounts on task change
+  // and we don't need to reset state on prop change here.
+  useEffect(() => {
+    let cancelled = false;
+    loadTaskDetailAction(task.id).then((result) => {
+      if (cancelled) return;
+      if (result.taskDetail) {
+        setDetail(result.taskDetail);
+        setSubtasks(result.taskDetail.subtasks);
+      }
+      setDetailLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [task.id]);
+
+  async function deleteCurrentTask(previousState: TaskFormState, formData: FormData): Promise<TaskFormState> {
+    const result = await deleteTasksAction(previousState, formData);
+    if (!result.error) {
+      router.refresh();
+      onClose();
+    }
+    return result;
+  }
+
   const [descriptionState, descriptionAction, descriptionPending] = useActionState(
     updateTaskDescriptionAction,
     initialDescriptionState
@@ -41,14 +81,17 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
     addTaskCommentAction,
     initialCommentState
   );
+  const [deleteState, deleteAction, deletePending] = useActionState(deleteCurrentTask, initialDeleteState);
 
   const proj = projects.find((p) => p.id === task.project);
-  const pCfg = PRIORITY_CFG[task.priority];
-  const sCfg = STATUS_CFG[task.status] ?? STATUS_CFG.todo;
+  const pCfg = PRIORITY_CFG[priority];
+  const sCfg = STATUS_CFG[status] ?? STATUS_CFG.todo;
+  const baseComments = detail?.comments ?? [];
+  const activity = detail?.activity ?? [];
   const displayedComments =
-    commentState.comment && !task.comments.some((item) => item.id === commentState.comment?.id)
-      ? [...task.comments, commentState.comment]
-      : task.comments;
+    commentState.comment && !baseComments.some((item) => item.id === commentState.comment?.id)
+      ? [...baseComments, commentState.comment]
+      : baseComments;
 
   useEffect(() => {
     if (!descriptionState.success) return;
@@ -64,17 +107,51 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
     return users.find((u) => u.id === id) ?? { id, name: id, avatarUrl: null };
   }
 
-  function handleStatusChange(status: TaskStatus) {
+  function handleStatusChange(nextStatus: TaskStatus) {
+    const previousStatus = status;
+    setStatus(nextStatus);
+    setFieldError('');
+
     startFieldTransition(async () => {
-      const result = await updateTaskStatusAction(task.id, status);
-      if (!result.error) router.refresh();
+      const result = await updateTaskStatusAction(task.id, nextStatus);
+      if (result.error) {
+        setStatus(previousStatus);
+        setFieldError(result.error);
+        return;
+      }
+      router.refresh();
     });
   }
 
-  function handlePriorityChange(priority: TaskPriority) {
+  function handlePriorityChange(nextPriority: TaskPriority) {
+    const previousPriority = priority;
+    setPriority(nextPriority);
+    setFieldError('');
+
     startFieldTransition(async () => {
-      const result = await updateTaskPriorityAction(task.id, priority);
-      if (!result.error) router.refresh();
+      const result = await updateTaskPriorityAction(task.id, nextPriority);
+      if (result.error) {
+        setPriority(previousPriority);
+        setFieldError(result.error);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  function handleDueDateChange(nextDueDate: string) {
+    const previousDueDate = dueDateValue;
+    setDueDateValue(nextDueDate);
+    setFieldError('');
+
+    startFieldTransition(async () => {
+      const result = await updateTaskDueDateAction(task.id, nextDueDate);
+      if (result.error) {
+        setDueDateValue(previousDueDate);
+        setFieldError(result.error);
+        return;
+      }
+      router.refresh();
     });
   }
 
@@ -95,17 +172,29 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
       <div className={styles.panel}>
         <div className={styles.header}>
           <div className={styles.headerTitle}>{task.title}</div>
-          <button className={styles.closeBtn} onClick={onClose} aria-label="Close">
-            <Icon name="x" size={18} />
-          </button>
+          <div className={styles.headerActions}>
+            <button
+              type="button"
+              className={styles.deleteBtn}
+              onClick={() => setShowDeleteConfirm(true)}
+              aria-label="Delete task"
+            >
+              <Icon name="trash" size={15} />
+              <span>Delete</span>
+            </button>
+            <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
+              <Icon name="x" size={18} />
+            </button>
+          </div>
         </div>
 
         <div className={styles.body}>
           <div className={styles.fields}>
+            {fieldError && <p className={styles.fieldError}>{fieldError}</p>}
             <FieldRow label="Status">
               <select
                 className={styles.selectPill}
-                value={task.status}
+                value={status}
                 onChange={(event) => handleStatusChange(event.target.value as TaskStatus)}
                 disabled={isFieldPending}
                 style={{ background: sCfg.bg, color: sCfg.color }}
@@ -119,7 +208,7 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
             <FieldRow label="Priority">
               <select
                 className={styles.selectPill}
-                value={task.priority}
+                value={priority}
                 onChange={(event) => handlePriorityChange(event.target.value as TaskPriority)}
                 disabled={isFieldPending}
                 style={{ background: pCfg.bg, color: pCfg.color }}
@@ -131,15 +220,25 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
               </select>
             </FieldRow>
             <FieldRow label="Due date">
-              <span className={styles.dueDate} style={{ color: task.overdue ? 'var(--danger)' : 'var(--text)' }}>
+              <div className={styles.dueDateEdit}>
                 <Icon name="calendar" size={13} color={task.overdue ? 'var(--danger)' : 'var(--text-muted)'} />
-                {task.dueDate}{task.overdue ? ' - Overdue' : ''}
-              </span>
+                <input
+                  className={styles.dateInput}
+                  type="date"
+                  value={dueDateValue}
+                  onChange={(event) => handleDueDateChange(event.target.value)}
+                  disabled={isFieldPending}
+                />
+                {task.overdue && <span className={styles.overdueText}>Overdue</span>}
+              </div>
             </FieldRow>
             <FieldRow label="Assignees">
               <div className={styles.assignees}>
-                {task.assignees.map((u, i) => (
-                  <Avatar key={i} name={u.name} avatarUrl={u.avatarUrl} size={24} />
+                {task.assignees.map((u) => (
+                  <div key={u.id} className={styles.assigneePill}>
+                    <Avatar name={u.name} avatarUrl={u.avatarUrl} size={24} />
+                    <span>{u.name}</span>
+                  </div>
                 ))}
               </div>
             </FieldRow>
@@ -214,6 +313,7 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
 
           <div className={styles.section}>
             <div className={styles.sectionTitle}>Comments</div>
+            {detailLoading && <p className={styles.emptyActivity}>Loading comments...</p>}
             {displayedComments.map((c, i) => {
               const author = resolveUser(c.user);
               return (
@@ -240,10 +340,11 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
 
           <div className={styles.section} style={{ paddingBottom: 24 }}>
             <div className={styles.sectionTitle}>Activity</div>
-            {task.activity.length === 0 && (
+            {detailLoading && <p className={styles.emptyActivity}>Loading activity...</p>}
+            {!detailLoading && activity.length === 0 && (
               <p className={styles.emptyActivity}>No activity yet.</p>
             )}
-            {task.activity.map((a, i) => {
+            {activity.map((a, i) => {
               const actor = resolveUser(a.user);
               return (
                 <div key={i} className={styles.activityRow}>
@@ -259,6 +360,42 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
           </div>
         </div>
       </div>
+
+      {showDeleteConfirm && (
+        <div
+          className={styles.confirmLayer}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm delete task"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div className={styles.confirmDialog} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.confirmIcon}>
+              <Icon name="trash" size={18} />
+            </div>
+            <h3 className={styles.confirmTitle}>Delete task?</h3>
+            <p className={styles.confirmText}>
+              This permanently deletes <strong>{task.title}</strong> plus its comments, activity, labels, and assignees.
+            </p>
+            {deleteState.error && <p className={styles.error}>{deleteState.error}</p>}
+            <form action={deleteAction} className={styles.confirmActions}>
+              <input type="hidden" name="taskIds" value={task.id} />
+              <Btn
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deletePending}
+              >
+                Cancel
+              </Btn>
+              <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+                {deletePending ? 'Deleting...' : 'Delete task'}
+              </Btn>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

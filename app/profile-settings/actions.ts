@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
+import { deleteUserAccount } from '@/lib/account/delete-account';
 import { setPassword, changePassword } from '@/lib/set-password';
 import prisma from '@/lib/prisma';
 
@@ -12,6 +13,16 @@ export interface PasswordFormState {
 }
 
 export interface ProfileFormState {
+  error: string;
+  success: string;
+}
+
+export interface NotificationFormState {
+  error: string;
+  success: string;
+}
+
+export interface DeleteAccountFormState {
   error: string;
   success: string;
 }
@@ -68,6 +79,53 @@ export async function updateProfileAction(
   revalidatePath('/my-tasks');
   revalidatePath('/project-board');
   return { error: '', success: 'Profile updated successfully.' };
+}
+
+export async function updateNotificationSettingsAction(
+  _previousState: NotificationFormState,
+  formData: FormData
+): Promise<NotificationFormState> {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: 'You must be logged in.', success: '' };
+  }
+
+  const emailTaskDueSoon = formData.get('emailTaskDueSoon') === 'on';
+
+  try {
+    await prisma.user.update({
+      where: { id: session.user.id },
+      data: { emailTaskDueSoon },
+    });
+  } catch (error) {
+    console.error(`[profile] notification update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return { error: 'Could not update notification settings.', success: '' };
+  }
+
+  revalidatePath('/profile-settings');
+  return { error: '', success: 'Notification settings saved.' };
+}
+
+export async function deleteAccountAction(
+  _previousState: DeleteAccountFormState,
+  _formData: FormData
+): Promise<DeleteAccountFormState> {
+  void _previousState;
+  void _formData;
+
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: 'You must be logged in.', success: '' };
+  }
+
+  try {
+    await deleteUserAccount(session.user.id);
+  } catch (error) {
+    console.error(`[profile] account delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    return { error: 'Could not delete your account. Please try again.', success: '' };
+  }
+
+  return { error: '', success: 'Account deleted.' };
 }
 
 export async function setPasswordAction(

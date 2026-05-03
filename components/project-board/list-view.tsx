@@ -1,13 +1,14 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
+import Btn from '@/components/btn';
 import PriorityBadge from '@/components/priority-badge';
 import StatusBadge from '@/components/status-badge';
 import Icon from '@/components/icon';
-import { updateTaskStatusAction } from '@/app/tasks/actions';
-import type { Task, TaskStatus } from '@/types';
+import { deleteTasksAction, type TaskFormState } from '@/app/tasks/actions';
+import type { Task } from '@/types';
 import styles from './list-view.module.css';
 
 export type ListViewProps = {
@@ -15,57 +16,203 @@ export type ListViewProps = {
   onOpenTask: (t: Task) => void;
 };
 
+const initialDeleteState: TaskFormState = { error: '', success: '' };
+
 export default function ListView({ tasks, onOpenTask }: ListViewProps) {
+  const router = useRouter();
+  const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>([]);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const visibleTaskIds = tasks.map((task) => task.id);
+  const selectedTaskIdSet = new Set(selectedTaskIds);
+  const selectedVisibleCount = visibleTaskIds.filter((taskId) => selectedTaskIdSet.has(taskId)).length;
+  const allVisibleSelected = visibleTaskIds.length > 0 && selectedVisibleCount === visibleTaskIds.length;
+  const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
+
+  async function deleteSelectedTasks(previousState: TaskFormState, formData: FormData): Promise<TaskFormState> {
+    const result = await deleteTasksAction(previousState, formData);
+    if (!result.error) {
+      setSelectedTaskIds([]);
+      setShowDeleteConfirm(false);
+      router.refresh();
+    }
+    return result;
+  }
+
+  const [deleteState, deleteAction, deletePending] = useActionState(deleteSelectedTasks, initialDeleteState);
+
+  function toggleSelected(taskId: string) {
+    setSelectedTaskIds((current) =>
+      current.includes(taskId) ? current.filter((id) => id !== taskId) : [...current, taskId]
+    );
+  }
+
+  function clearSelected() {
+    setSelectedTaskIds([]);
+    setShowDeleteConfirm(false);
+  }
+
+  function toggleAllVisible() {
+    const visibleTaskIdSet = new Set(visibleTaskIds);
+
+    if (allVisibleSelected) {
+      setSelectedTaskIds((current) => current.filter((taskId) => !visibleTaskIdSet.has(taskId)));
+      return;
+    }
+
+    setSelectedTaskIds((current) => {
+      const currentTaskIdSet = new Set(current);
+      return [
+        ...current,
+        ...visibleTaskIds.filter((taskId) => !currentTaskIdSet.has(taskId)),
+      ];
+    });
+  }
+
   return (
     <div className={styles.listWrap}>
+      {selectedTaskIds.length > 0 && (
+        <div className={styles.selectionBar}>
+          <span className={styles.selectionText}>{selectedTaskIds.length} selected</span>
+          <Btn
+            type="button"
+            variant="danger"
+            size="sm"
+            icon="trash"
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={deletePending}
+          >
+            Delete
+          </Btn>
+          <Btn type="button" variant="ghost" size="sm" onClick={clearSelected} disabled={deletePending}>
+            Clear
+          </Btn>
+          {deleteState.error && <span className={styles.deleteError}>{deleteState.error}</span>}
+        </div>
+      )}
+
       <table className={styles.listTable}>
         <thead>
-          <tr className={styles.listThead}>
-            {['', 'Task', 'Assignees', 'Priority', 'Due date', 'Status'].map((h, i) => (
+          <tr>
+            <th className={styles.listTh}>
+              <SelectAllCheckbox
+                selected={allVisibleSelected}
+                partial={someVisibleSelected}
+                disabled={visibleTaskIds.length === 0}
+                onToggle={toggleAllVisible}
+              />
+            </th>
+            {['Task', 'Assignees', 'Priority', 'Due date', 'Status'].map((h, i) => (
               <th key={i} className={styles.listTh}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {tasks.map((task, i) => (
-            <ListRow key={i} task={task} onOpen={onOpenTask} />
+          {tasks.map((task) => (
+            <ListRow
+              key={task.id}
+              task={task}
+              selected={selectedTaskIds.includes(task.id)}
+              onToggleSelected={toggleSelected}
+              onOpen={onOpenTask}
+            />
           ))}
         </tbody>
       </table>
+
+      {showDeleteConfirm && (
+        <div
+          className={styles.confirmLayer}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm delete selected tasks"
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div className={styles.confirmDialog} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.confirmIcon}>
+              <Icon name="trash" size={18} />
+            </div>
+            <h3 className={styles.confirmTitle}>Delete selected tasks?</h3>
+            <p className={styles.confirmText}>
+              This permanently deletes {selectedTaskIds.length} selected task
+              {selectedTaskIds.length === 1 ? '' : 's'} plus related comments and activity.
+            </p>
+            {deleteState.error && <p className={styles.deleteError}>{deleteState.error}</p>}
+            <form action={deleteAction} className={styles.confirmActions}>
+              {selectedTaskIds.map((taskId) => (
+                <input key={taskId} type="hidden" name="taskIds" value={taskId} />
+              ))}
+              <Btn
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deletePending}
+              >
+                Cancel
+              </Btn>
+              <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+                {deletePending ? 'Deleting...' : 'Delete'}
+              </Btn>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
-function ListRow({ task, onOpen }: { task: Task; onOpen: (t: Task) => void }) {
-  const [isPending, startTransition] = useTransition();
-  const router = useRouter();
-
-  function toggleDone(event: React.MouseEvent<HTMLButtonElement>) {
-    event.stopPropagation();
-    const nextStatus: TaskStatus = task.status === 'done' ? 'todo' : 'done';
-
-    startTransition(async () => {
-      const result = await updateTaskStatusAction(task.id, nextStatus);
-      if (!result.error) router.refresh();
-    });
-  }
-
+function SelectAllCheckbox({
+  selected,
+  partial,
+  disabled,
+  onToggle,
+}: {
+  selected: boolean;
+  partial: boolean;
+  disabled: boolean;
+  onToggle: () => void;
+}) {
   return (
-    <tr className={styles.listTr} onClick={() => onOpen(task)}>
+    <button
+      type="button"
+      className={styles.checkbox}
+      data-selected={selected}
+      data-partial={partial}
+      disabled={disabled}
+      onClick={onToggle}
+      aria-label={selected ? 'Unselect all visible tasks' : 'Select all visible tasks'}
+      aria-pressed={selected}
+    >
+      {selected && <Icon name="check" size={9} color="#fff" />}
+    </button>
+  );
+}
+
+function ListRow({
+  task,
+  selected,
+  onToggleSelected,
+  onOpen,
+}: {
+  task: Task;
+  selected: boolean;
+  onToggleSelected: (taskId: string) => void;
+  onOpen: (t: Task) => void;
+}) {
+  return (
+    <tr className={`${styles.listTr} ${selected ? styles.listTrSelected : ''}`} onClick={() => onOpen(task)}>
       <td className={styles.listTdCheck}>
         <button
           type="button"
           className={styles.checkbox}
-          style={{
-            borderColor: task.status === 'done' ? 'var(--success)' : 'var(--border)',
-            background: task.status === 'done' ? 'var(--success)' : 'transparent',
-            opacity: isPending ? 0.5 : 1,
+          data-selected={selected}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleSelected(task.id);
           }}
-          onClick={toggleDone}
-          disabled={isPending}
-          aria-label={task.status === 'done' ? 'Mark task open' : 'Mark task done'}
+          aria-label={selected ? 'Unselect task' : 'Select task for delete'}
         >
-          {task.status === 'done' && <Icon name="check" size={9} color="#fff" />}
+          {selected && <Icon name="check" size={9} color="#fff" />}
         </button>
       </td>
       <td
