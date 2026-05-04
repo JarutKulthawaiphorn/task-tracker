@@ -620,3 +620,8 @@ Address the failures and warnings from the second QA pass (everything except ema
 - Lowered the shared password minimum from 12 characters to 8 characters in `lib/validate-password.ts`.
 - Because register, reset-password, and profile-settings forms all import `PASSWORD_MIN_LENGTH`, their hints and HTML `minLength` checks now follow the new 8-character rule automatically.
 - Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- lib/validate-password.ts` passed.
+
+## Resend Delivery Diagnostics
+
+- Root cause found: local `.env` is configured with an `EMAIL_FROM` sender on `resend.dev`. Resend only allows that testing sender domain to deliver to the Resend account owner's email address; normal users need `EMAIL_FROM` to use a verified custom domain.
+- Improved `lib/email/send-email.ts` so failed Resend responses include the safe provider error message and a clearer `resend.dev` sender hint. This should make future registration/resend logs point directly to the configuration problem instead of only showing the HTTP status code.
