@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import TaskDetailPanel from '@/components/task-detail-panel';
 import BoardToolbar, { type BoardFilterState, type ViewId } from './board-toolbar';
 import BoardView, { type BoardColumn } from './board-view';
@@ -11,12 +12,29 @@ export type ProjectBoardViewProps = {
   project: Project;
   tasks: Task[];
   users: UserBasic[];
+  initialTaskId?: string | null;
 };
 
 /* Orchestrates view toggle, task selection, and data slicing for the board */
-export default function ProjectBoardView({ project, tasks, users }: ProjectBoardViewProps) {
+export default function ProjectBoardView({ project, tasks, users, initialTaskId = null }: ProjectBoardViewProps) {
+  const router = useRouter();
   const [view, setView] = useState<ViewId>('board');
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(initialTaskId);
+  const [trackedInitialTaskId, setTrackedInitialTaskId] = useState<string | null>(initialTaskId);
+
+  if (initialTaskId !== trackedInitialTaskId) {
+    setTrackedInitialTaskId(initialTaskId);
+    if (initialTaskId) {
+      setSelectedTaskId(initialTaskId);
+    }
+  }
+
+  // Strip ?taskId= once we've consumed it so refresh/back doesn't reopen the panel.
+  useEffect(() => {
+    if (!initialTaskId) return;
+
+    router.replace(`/project-board?id=${encodeURIComponent(project.id)}`, { scroll: false });
+  }, [initialTaskId, project.id, router]);
   const [filters, setFilters] = useState<BoardFilterState>({
     priority: 'all',
     assigneeId: 'all',
@@ -39,6 +57,7 @@ export default function ProjectBoardView({ project, tasks, users }: ProjectBoard
     if (filters.due === 'none' && t.dueDateInput) return false;
     return true;
   });
+  const selectedTask = selectedTaskId ? tasks.find((task) => task.id === selectedTaskId) ?? null : null;
 
   const columns: BoardColumn[] = [
     { id: 'todo',        label: 'To Do',      color: 'var(--text-muted)', tasks: projectTasks.filter((t) => t.status === 'todo') },
@@ -59,17 +78,17 @@ export default function ProjectBoardView({ project, tasks, users }: ProjectBoard
       />
 
       {view === 'board' && (
-        <BoardView project={project} columns={columns} onOpenTask={setSelectedTask} />
+        <BoardView project={project} columns={columns} onOpenTask={(task) => setSelectedTaskId(task.id)} />
       )}
       {view === 'list' && (
-        <ListView tasks={projectTasks} onOpenTask={setSelectedTask} />
+        <ListView tasks={projectTasks} onOpenTask={(task) => setSelectedTaskId(task.id)} />
       )}
 
       {selectedTask && (
         <TaskDetailPanel
           key={selectedTask.id}
           task={selectedTask}
-          onClose={() => setSelectedTask(null)}
+          onClose={() => setSelectedTaskId(null)}
           projects={[project]}
           users={users}
         />

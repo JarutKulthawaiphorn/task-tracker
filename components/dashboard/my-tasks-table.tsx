@@ -56,7 +56,8 @@ function TaskCell({ task }: { task: Task }) {
     <td className={styles.td}>
       <div className={styles.taskCell}>
         <Link
-          href={`/project-board?id=${task.project}`}
+          // taskId query opens the detail panel directly on the project board.
+          href={`/project-board?id=${task.project}&taskId=${task.id}`}
           className={styles.taskTitle}
           style={{
             color: task.status === "done" ? "var(--text-muted)" : "var(--text)",

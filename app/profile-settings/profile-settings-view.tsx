@@ -191,47 +191,54 @@ function ProfileTab({ user }: { user: ProfileUser }) {
 
       <SettingSection title="Danger zone">
         <SettingField label="Delete account" hint="This permanently deletes your account, projects, tasks, comments, and settings.">
-          <Btn variant="danger" onClick={() => setShowDeleteConfirm(true)} disabled={deletePending}>
+          <Btn
+            variant="danger"
+            ariaHasPopup="dialog"
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={deletePending}
+          >
             Delete account
           </Btn>
         </SettingField>
-        {deleteState.error && <p className={styles.error}>{deleteState.error}</p>}
+        {deleteState.error && !showDeleteConfirm && <p className={styles.error}>{deleteState.error}</p>}
       </SettingSection>
 
-      {showDeleteConfirm && (
-        <div
-          className={styles.confirmLayer}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm delete account"
-          onClick={() => setShowDeleteConfirm(false)}
-        >
-          <div className={styles.confirmDialog} onClick={(event) => event.stopPropagation()}>
-            <div className={styles.confirmIcon}>
-              <Icon name="trash" size={18} />
-            </div>
-            <h3 className={styles.confirmTitle}>Delete account?</h3>
-            <p className={styles.confirmText}>
-              This permanently deletes <strong>{user.email}</strong> and all task data owned by this account.
-            </p>
-            {deleteState.error && <p className={styles.error}>{deleteState.error}</p>}
-            <form action={deleteAction} className={styles.confirmActions}>
-              <Btn
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setShowDeleteConfirm(false)}
-                disabled={deletePending}
-              >
-                Cancel
-              </Btn>
-              <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
-                {deletePending ? 'Deleting...' : 'Delete account'}
-              </Btn>
-            </form>
+      {/* Always rendered (visibility via data-open) so the click that opens it
+          can never race a freshly-mounted overlay backdrop. */}
+      <div
+        className={styles.confirmLayer}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Confirm delete account"
+        data-open={showDeleteConfirm}
+        aria-hidden={!showDeleteConfirm}
+        onClick={() => setShowDeleteConfirm(false)}
+      >
+        <div className={styles.confirmDialog} onClick={(event) => event.stopPropagation()}>
+          <div className={styles.confirmIcon}>
+            <Icon name="trash" size={18} />
           </div>
+          <h3 className={styles.confirmTitle}>Delete account?</h3>
+          <p className={styles.confirmText}>
+            This permanently deletes <strong>{user.email}</strong> and all task data owned by this account.
+          </p>
+          {deleteState.error && <p className={styles.error}>{deleteState.error}</p>}
+          <form action={deleteAction} className={styles.confirmActions}>
+            <Btn
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowDeleteConfirm(false)}
+              disabled={deletePending}
+            >
+              Cancel
+            </Btn>
+            <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+              {deletePending ? 'Deleting...' : 'Delete account'}
+            </Btn>
+          </form>
         </div>
-      )}
+      </div>
     </>
   );
 }

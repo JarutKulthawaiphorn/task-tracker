@@ -4,14 +4,14 @@ import NewTaskButton from '@/components/tasks/new-task-button';
 import ProjectBoardView from '@/components/project-board/project-board-view';
 import { requireAuth, getProjectForUser, getUsersBasic, getSidebarData } from '@/lib/queries';
 
-/* Project Board page — loads a specific project by ?id= query param */
+/* Project Board page — loads a specific project by ?id= query param. ?taskId= opens that task's detail panel. */
 export default async function ProjectBoardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string }>;
+  searchParams: Promise<{ id?: string; taskId?: string }>;
 }) {
   const userId = await requireAuth();
-  const { id } = await searchParams;
+  const { id, taskId } = await searchParams;
 
   if (!id) redirect('/projects');
 
@@ -34,7 +34,7 @@ export default async function ProjectBoardPage({
         <NewTaskButton projects={[project]} defaultProjectId={project.id} size="sm" label="Add task" />
       }
     >
-      <ProjectBoardView project={project} tasks={tasks} users={users} />
+      <ProjectBoardView project={project} tasks={tasks} users={users} initialTaskId={taskId ?? null} />
     </AppShell>
   );
 }

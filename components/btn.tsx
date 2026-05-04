@@ -8,7 +8,7 @@ type BtnSize = 'sm' | 'md' | 'lg';
 
 interface BtnProps {
   children?: React.ReactNode;
-  onClick?: () => void;
+  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void;
   variant?: BtnVariant;
   size?: BtnSize;
   icon?: string;
@@ -16,6 +16,7 @@ interface BtnProps {
   style?: React.CSSProperties;
   type?: 'button' | 'submit' | 'reset';
   disabled?: boolean;
+  ariaHasPopup?: 'dialog' | 'menu' | boolean;
 }
 
 /* Reusable button with variant and size options */
@@ -29,12 +30,14 @@ export default function Btn({
   style: xStyle = {},
   type = 'button',
   disabled,
+  ariaHasPopup,
 }: BtnProps) {
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
+      aria-haspopup={ariaHasPopup}
       className={`${styles.btn} ${styles[variant]} ${styles[size]} ${className}`}
       style={xStyle}
     >

@@ -45,9 +45,11 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isFieldPending, startFieldTransition] = useTransition();
 
-  // Fetch heavy fields (full subtasks, comments, activity) when the panel opens.
-  // The parent passes key={task.id}, so this component remounts on task change
-  // and we don't need to reset state on prop change here.
+  // Fetch heavy fields (full subtasks, comments, activity) when the panel opens
+  // and whenever something inside the panel mutates the task (status, priority,
+  // due date, description, comments). detailVersion is bumped after each save so
+  // the activity log and comment list stay in sync without needing close+reopen.
+  const [detailVersion, setDetailVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
     loadTaskDetailAction(task.id).then((result) => {
@@ -62,7 +64,11 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
     return () => {
       cancelled = true;
     };
-  }, [task.id]);
+  }, [task.id, detailVersion]);
+
+  function bumpDetail() {
+    setDetailVersion((n) => n + 1);
+  }
 
   async function deleteCurrentTask(previousState: TaskFormState, formData: FormData): Promise<TaskFormState> {
     const result = await deleteTasksAction(previousState, formData);
@@ -73,12 +79,33 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
     return result;
   }
 
+  // Wrap action results so the activity log refreshes the moment a save succeeds —
+  // doing this here (after the action returns) instead of in a useEffect avoids the
+  // react-hooks/set-state-in-effect lint warning on React 19.
+  async function descriptionWithRefresh(previousState: TaskFormState, formData: FormData): Promise<TaskFormState> {
+    const result = await updateTaskDescriptionAction(previousState, formData);
+    if (result.success) {
+      bumpDetail();
+      router.refresh();
+    }
+    return result;
+  }
+
+  async function commentWithRefresh(previousState: CommentFormState, formData: FormData): Promise<CommentFormState> {
+    const result = await addTaskCommentAction(previousState, formData);
+    if (result.comment) {
+      bumpDetail();
+      router.refresh();
+    }
+    return result;
+  }
+
   const [descriptionState, descriptionAction, descriptionPending] = useActionState(
-    updateTaskDescriptionAction,
+    descriptionWithRefresh,
     initialDescriptionState
   );
   const [commentState, commentAction, commentPending] = useActionState(
-    addTaskCommentAction,
+    commentWithRefresh,
     initialCommentState
   );
   const [deleteState, deleteAction, deletePending] = useActionState(deleteCurrentTask, initialDeleteState);
@@ -92,16 +119,6 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
     commentState.comment && !baseComments.some((item) => item.id === commentState.comment?.id)
       ? [...baseComments, commentState.comment]
       : baseComments;
-
-  useEffect(() => {
-    if (!descriptionState.success) return;
-    router.refresh();
-  }, [descriptionState.success, router]);
-
-  useEffect(() => {
-    if (!commentState.comment) return;
-    router.refresh();
-  }, [commentState.comment, router]);
 
   function resolveUser(id: string): UserBasic {
     return users.find((u) => u.id === id) ?? { id, name: id, avatarUrl: null };
@@ -119,6 +136,7 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
         setFieldError(result.error);
         return;
       }
+      bumpDetail();
       router.refresh();
     });
   }
@@ -135,6 +153,7 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
         setFieldError(result.error);
         return;
       }
+      bumpDetail();
       router.refresh();
     });
   }
@@ -151,6 +170,7 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
         setFieldError(result.error);
         return;
       }
+      bumpDetail();
       router.refresh();
     });
   }
@@ -162,7 +182,10 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
 
     startFieldTransition(async () => {
       const result = await updateTaskStatusAction(subtaskId, done ? 'todo' : 'done');
-      if (!result.error) router.refresh();
+      if (!result.error) {
+        bumpDetail();
+        router.refresh();
+      }
     });
   }
 
@@ -225,6 +248,9 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
                 <input
                   className={styles.dateInput}
                   type="date"
+                  // lang="en-GB" forces Chrome to render the placeholder/visual text as DD/MM/YYYY
+                  // regardless of the browser's locale. The submitted value stays YYYY-MM-DD per spec.
+                  lang="en-GB"
                   value={dueDateValue}
                   onChange={(event) => handleDueDateChange(event.target.value)}
                   disabled={isFieldPending}
@@ -327,9 +353,16 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
                 <textarea
                   key={commentState.comment?.id ?? task.id}
                   name="body"
-                  placeholder="Add a comment..."
+                  placeholder="Add a comment... (Enter to send, Shift+Enter for newline)"
                   className={styles.composerInput}
                   maxLength={1000}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    if (commentPending) return;
+                    if (!event.currentTarget.value.trim()) return;
+                    event.currentTarget.form?.requestSubmit();
+                  }}
                 />
                 <button className={styles.sendBtn} disabled={commentPending} aria-label="Send comment">
                   <Icon name="send" size={14} />

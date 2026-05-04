@@ -7,8 +7,10 @@ export interface ForgotPasswordFormState {
   success: string;
 }
 
+// Worded as a conditional so it stays honest when the email has no account on file.
+// We don't want to leak existence, but we also don't want to assert "we sent" when we may not have.
 const GENERIC_SUCCESS =
-  'We sent a password reset link.';
+  "If an account exists with this email, we've sent a password reset link.";
 const MIN_RESPONSE_MS = 500;
 
 export async function requestPasswordResetAction(

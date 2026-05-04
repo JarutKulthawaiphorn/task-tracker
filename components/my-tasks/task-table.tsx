@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/components/avatar';
 import NewTaskButton from '@/components/tasks/new-task-button';
@@ -40,18 +40,27 @@ export default function TaskTable({
   onOpenTask,
 }: TaskTableProps) {
   const router = useRouter();
-  const [deleteState, deleteAction, deletePending] = useActionState(deleteTasksAction, initialDeleteState);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  // Wrap deleteTasksAction so cleanup runs the moment the action returns success —
+  // doing this in the action wrapper instead of a useEffect avoids the
+  // react-hooks/set-state-in-effect lint warning on React 19.
+  async function deleteWithCleanup(previousState: TaskFormState, formData: FormData): Promise<TaskFormState> {
+    const result = await deleteTasksAction(previousState, formData);
+    if (result.success) {
+      setShowDeleteConfirm(false);
+      onClearSelected();
+      router.refresh();
+    }
+    return result;
+  }
+
+  const [deleteState, deleteAction, deletePending] = useActionState(deleteWithCleanup, initialDeleteState);
   const visibleTaskIds = [...open, ...done].map((task) => task.id);
   const selectedTaskIdSet = new Set(selectedTaskIds);
   const selectedVisibleCount = visibleTaskIds.filter((taskId) => selectedTaskIdSet.has(taskId)).length;
   const allVisibleSelected = visibleTaskIds.length > 0 && selectedVisibleCount === visibleTaskIds.length;
   const someVisibleSelected = selectedVisibleCount > 0 && !allVisibleSelected;
-
-  useEffect(() => {
-    if (!deleteState.success) return;
-    onClearSelected();
-    router.refresh();
-  }, [deleteState.success, onClearSelected, router]);
 
   function toggleAllVisible() {
     const visibleTaskIdSet = new Set(visibleTaskIds);
@@ -71,21 +80,27 @@ export default function TaskTable({
   return (
     <div className={styles.tableWrap}>
       {selectedTaskIds.length > 0 && (
-        <form action={deleteAction} className={styles.selectionBar}>
-          {selectedTaskIds.map((taskId) => (
-            <input key={taskId} type="hidden" name="taskIds" value={taskId} />
-          ))}
+        <div className={styles.selectionBar}>
           <span className={styles.selectionText}>
             {selectedTaskIds.length} selected
           </span>
-          <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+          <Btn
+            type="button"
+            variant="danger"
+            size="sm"
+            icon="trash"
+            onClick={() => setShowDeleteConfirm(true)}
+            disabled={deletePending}
+          >
             {deletePending ? 'Deleting...' : 'Delete'}
           </Btn>
           <Btn type="button" variant="ghost" size="sm" onClick={onClearSelected} disabled={deletePending}>
             Clear
           </Btn>
-          {deleteState.error && <span className={styles.deleteError}>{deleteState.error}</span>}
-        </form>
+          {deleteState.error && !showDeleteConfirm && (
+            <span className={styles.deleteError}>{deleteState.error}</span>
+          )}
+        </div>
       )}
 
       <table className={styles.table}>
@@ -144,6 +159,49 @@ export default function TaskTable({
           )}
         </tbody>
       </table>
+
+      {showDeleteConfirm && (
+        <div
+          className={styles.confirmLayer}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm delete tasks"
+          onClick={() => !deletePending && setShowDeleteConfirm(false)}
+        >
+          <div className={styles.confirmDialog} onClick={(event) => event.stopPropagation()}>
+            <div className={styles.confirmIcon}>
+              <Icon name="trash" size={18} />
+            </div>
+            <h3 className={styles.confirmTitle}>
+              {selectedTaskIds.length === 1 ? 'Delete task?' : `Delete ${selectedTaskIds.length} tasks?`}
+            </h3>
+            <p className={styles.confirmText}>
+              Are you sure? This permanently deletes the selected {selectedTaskIds.length === 1 ? 'task' : 'tasks'}
+              along with all comments, activity, labels, and assignees. This cannot be undone.
+            </p>
+            {deleteState.error && <p className={styles.confirmError}>{deleteState.error}</p>}
+            <form action={deleteAction} className={styles.confirmActions}>
+              {selectedTaskIds.map((taskId) => (
+                <input key={taskId} type="hidden" name="taskIds" value={taskId} />
+              ))}
+              <Btn
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(false)}
+                disabled={deletePending}
+              >
+                Cancel
+              </Btn>
+              <Btn type="submit" variant="danger" size="sm" icon="trash" disabled={deletePending}>
+                {deletePending
+                  ? 'Deleting...'
+                  : selectedTaskIds.length === 1 ? 'Delete task' : `Delete ${selectedTaskIds.length} tasks`}
+              </Btn>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

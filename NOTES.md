@@ -395,8 +395,8 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - Switched password hashing from `scrypt` to **bcrypt** via `bcryptjs` (pure JS, no native build pain on Windows or Vercel).
 - bcrypt has a 72-byte input limit, so `lib/password.ts` SHA-256 pre-hashes the password and base64-encodes it before bcrypt. This safely supports long passphrases.
 - Existing scrypt hashes are **not migrated** — wipe dev users with `npx prisma migrate reset --force` (destructive, requires explicit user run).
-- Added `lib/validate-password.ts` with shared rules: **min 12, max 128 chars**, any characters allowed (spaces, unicode, special chars).
-- Updated `lib/register-user.ts` and `app/register/actions.ts` to use the shared validator (was 8-char min, now 12).
+- Added `lib/validate-password.ts` with shared rules: **min 8, max 128 chars**, any characters allowed (spaces, unicode, special chars).
+- Updated `lib/register-user.ts` and `app/register/actions.ts` to use the shared validator.
 - Added `lib/set-password.ts` with two flows:
   - `setPassword` — first-time setup for Google-only users (rejects if password already exists).
   - `changePassword` — verifies current password, rejects if new === old, updates hash.
@@ -563,3 +563,60 @@ All routes require a valid NextAuth session (JWT). Unauthenticated requests retu
 - For local dev: set `RESEND_API_KEY` in your local `.env`, otherwise email-dependent features (registration verification, password reset, due-soon notifications) will fail with the missing-key error.
 - No migration needed. Earlier NOTES sections still reference `EMAIL_PROVIDER` — those are historical and left intact as a record of how the system used to work.
 - Checks: `npx tsc --noEmit` passed; `npm exec eslint -- lib/email/send-email.ts` passed.
+
+## QA Round 2 — Bug Fixes And Polish
+
+Address the failures and warnings from the second QA pass (everything except email verification, which is being investigated separately).
+
+### Scenario 4 — Live activity log refresh
+- Task detail panel now refetches its full detail (comments + activity) the moment a save returns success, so the activity log no longer looks stale until close-and-reopen.
+- Implementation: a `detailVersion` counter is bumped after each successful action (status, priority, due date, description, comment). The `loadTaskDetailAction` effect depends on `[task.id, detailVersion]` so each bump triggers a fresh load.
+- Action-result side effects (bumpDetail + router.refresh) now run inside wrapped `useActionState` reducers instead of `useEffect`, to comply with React 19's `react-hooks/set-state-in-effect` lint rule.
+
+### Scenario 5 — Bulk delete confirmation
+- `/my-tasks` "Delete" toolbar button no longer deletes immediately. It opens a confirmation modal with the same shape as the per-task and account-delete dialogs ("Delete N tasks?", explanation, Cancel + Delete buttons).
+- Confirmation copy adapts to selection count: "Delete task?" for one, "Delete N tasks?" for many.
+- Review follow-up: modal body now includes the required "Are you sure?" wording from the QA test plan.
+
+### Forgot password copy
+- Changed the success message from `"We sent a password reset link."` to `"If an account exists with this email, we've sent a password reset link."` — keeps the existence-leak protection while no longer asserting a send that may not have happened.
+
+### Dashboard My-Tasks row click
+- Dashboard "My tasks" widget now navigates to `/project-board?id=<projectId>&taskId=<taskId>`. Project Board reads the `taskId` query param and opens that task's detail panel directly, then strips the param from the URL via `router.replace` so back/refresh doesn't reopen it.
+- Review follow-up: the detail panel now opens from `initialTaskId` inside an effect, so another same-page navigation with a new `taskId` is handled instead of relying only on the first render's state initializer.
+
+### Comment Enter-to-submit
+- Task detail panel comment textarea now submits on Enter; Shift+Enter inserts a newline. IME composition is respected (`event.nativeEvent.isComposing`) so Asian input methods work normally. Empty comments and pending-state are guarded.
+
+### Date inputs DD/MM/YYYY
+- Added `lang="en-GB"` to the two `<input type="date">` (task detail panel due date, new-task dialog due date). Chrome/Edge use the element's `lang` attribute to pick the locale for date rendering, so the placeholder and displayed value are consistently `DD/MM/YYYY` regardless of OS locale. The submitted value stays `YYYY-MM-DD` per the HTML spec.
+
+### Avatar broken image fallback
+- `Avatar` is now a client component. When `avatarUrl` is provided, it renders `<img>` with an `onError` handler that flips to the initials fallback if the image fails to load. Failure flag resets when the URL prop changes (using the React 19 idiomatic state-from-props pattern: conditional `setState` during render guarded by a tracked-prev value).
+
+### Account delete two-click race
+- The confirmation modal in profile settings is now always mounted; its visibility is controlled by `data-open="true|false"` toggling between `display: none` and `display: flex`. This eliminates the mount/unmount race that could swallow the first click. Added `aria-haspopup="dialog"` to the trigger button via a new optional `ariaHasPopup` prop on `Btn`.
+
+### 503s on /my-tasks?_rsc
+- Not reproduced in current dev session (`.codex-next-dev.err.log` empty). Likely Turbopack compile races during hot reload or transient pg pool churn. Recommended next step if it recurs in production: capture server logs, check `DATABASE_URL` connection pool sizing.
+
+### Files touched
+- `components/task-detail-panel.tsx` — bumpDetail wiring, Enter-to-submit comment, lang="en-GB" on date input
+- `components/my-tasks/task-table.tsx` + `.module.css` — bulk delete confirmation modal, deleteWithCleanup wrapper
+- `components/dashboard/my-tasks-table.tsx` — dashboard row link includes `taskId`
+- `app/project-board/page.tsx` + `components/project-board/project-board-view.tsx` — accept `taskId` query, open panel, strip param
+- `app/forgot-password/actions.ts` — softer copy
+- `components/avatar.tsx` — onError fallback, prev-prop tracking
+- `components/btn.tsx` — `ariaHasPopup` prop, event-typed onClick
+- `app/profile-settings/profile-settings-view.tsx` + `.module.css` — always-mounted confirm dialog, data-open toggle
+- `components/tasks/new-task-button.tsx` — lang="en-GB" on date input
+
+### Checks
+- `npx tsc --noEmit` — passed
+- `npx eslint <changed files>` — passed (resolved a `react-hooks/set-state-in-effect` warning by moving side effects out of `useEffect` into action-wrapper functions)
+
+## Password Minimum Length Update
+
+- Lowered the shared password minimum from 12 characters to 8 characters in `lib/validate-password.ts`.
+- Because register, reset-password, and profile-settings forms all import `PASSWORD_MIN_LENGTH`, their hints and HTML `minLength` checks now follow the new 8-character rule automatically.
+- Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- lib/validate-password.ts` passed.

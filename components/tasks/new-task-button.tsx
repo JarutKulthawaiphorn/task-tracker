@@ -188,7 +188,13 @@ function NewTaskDialog({
 
           <div className={styles.field}>
             <label className={styles.label} htmlFor={dueDateId}>Due date</label>
-            <input id={dueDateId} name="dueDate" type="date" className={styles.input} />
+            <input
+              id={dueDateId}
+              name="dueDate"
+              type="date"
+              lang="en-GB"
+              className={styles.input}
+            />
           </div>
 
           <div className={styles.actions}>

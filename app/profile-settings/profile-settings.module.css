@@ -260,16 +260,22 @@
   left: 18px;
 }
 
-/* Confirmation dialog */
+/* Confirmation dialog
+   Always mounted (see .tsx): toggling display via [data-open] avoids click-target races
+   that happen when the overlay mounts mid-click. */
 .confirmLayer {
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: flex;
   align-items: center;
   justify-content: center;
   padding: 20px;
   background: rgba(0, 0, 0, 0.34);
+  display: none;
+}
+
+.confirmLayer[data-open="true"] {
+  display: flex;
 }
 
 .confirmDialog {
