@@ -2,7 +2,16 @@ import Icon from '@/components/icon';
 import ResendVerificationForm from './resend-form';
 import styles from '../verify-email.module.css';
 
-export default function ResendVerificationPage() {
+interface ResendVerificationPageProps {
+  searchParams: Promise<{ email?: string | string[] }>;
+}
+
+export default async function ResendVerificationPage({
+  searchParams,
+}: ResendVerificationPageProps) {
+  const { email } = await searchParams;
+  const initialEmail = Array.isArray(email) ? email[0] : email;
+
   return (
     <div className={styles.page}>
       <div className={styles.card}>
@@ -23,7 +32,7 @@ export default function ResendVerificationPage() {
           </p>
         </div>
 
-        <ResendVerificationForm />
+        <ResendVerificationForm initialEmail={initialEmail ?? ''} />
       </div>
     </div>
   );

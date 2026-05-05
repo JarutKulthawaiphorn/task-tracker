@@ -132,6 +132,7 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced sender identity: after a domain is verified in Resend, the app can send from an address at that domain, such as `noreply@notification.jarut-dev.com`.
 - Practiced provider configuration: `EMAIL_PROVIDER=resend` turns on real sending, `RESEND_API_KEY` authenticates the request, `EMAIL_FROM` controls the sender, and `APP_URL` controls the link users click.
 - Practiced defensive integration code: the shared email sender returns safe `{ ok: false, error }` results for missing keys, failed Resend responses, or network failures instead of leaking secrets or raw crashes.
+- Updated the unverified-login path so a user who knows the correct password is redirected to `/verify-email/resend`, with their email prefilled. This is safe because the redirect happens only after the password is verified.
 
 ## Quiz History
 
@@ -145,6 +146,8 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 | 2026-05-01 | Defensive UI math | Why does `taskCount === 0` need special handling before calculating a percentage? | Dividing by zero makes the percentage invalid, so the UI could show `NaN%`. | Correct |
 | 2026-05-01 | Mock cleanup | Why is it helpful to delete unused mock files once a page is live? | It keeps the project cleaner and avoids confusing old code. | Correct |
 | 2026-05-01 | Empty states | Why should real database UI handle empty lists, even if mock data always had items? | Empty lists are normal for new users starting to use the app. | Correct |
+| 2026-05-05 | Resend provider config | Which env var decides whether the app logs emails or sends through Resend? | `EMAIL_PROVIDER`. | Correct |
+| 2026-05-05 | Email links | Why does `APP_URL` matter for verification/reset emails? | Thought it redirects users after verification/reset. Clarified that it builds the clickable email link's base URL. | Partly correct |
 
 ## Next Suggested Sessions
 

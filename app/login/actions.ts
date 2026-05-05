@@ -2,6 +2,7 @@
 
 import { AuthError } from 'next-auth';
 import { CredentialsSignin } from 'next-auth';
+import { redirect } from 'next/navigation';
 import { signIn } from '@/lib/auth';
 
 export interface LoginFormState {
@@ -20,6 +21,8 @@ export async function loginAction(
     return { error: 'Email and password are required.' };
   }
 
+  let redirectToResendVerification = false;
+
   try {
     await signIn('credentials', {
       email,
@@ -28,14 +31,16 @@ export async function loginAction(
     });
   } catch (error) {
     if (error instanceof CredentialsSignin && error.code === 'email_not_verified') {
-      return { error: 'Email verification is required before signing in.' };
-    }
-
-    if (error instanceof AuthError) {
+      redirectToResendVerification = true;
+    } else if (error instanceof AuthError) {
       return { error: 'Invalid email or password.' };
+    } else {
+      throw error;
     }
+  }
 
-    throw error;
+  if (redirectToResendVerification) {
+    redirect(`/verify-email/resend?email=${encodeURIComponent(email)}`);
   }
 
   return { error: '' };

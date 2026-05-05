@@ -658,3 +658,11 @@ Address the failures and warnings from the second QA pass (everything except ema
 - Updated `.env.example` and `README.md` so production setup points verification, password reset, and due-today emails at the verified sender domain.
 - Verification and reset password already route through `sendEmail`, so no new Prisma migration or token-flow rewrite was needed.
 - Production env needed for real delivery: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM="Taskr <noreply@notification.jarut-dev.com>"`, and a correct `APP_URL`.
+
+## Unverified Login Resend Redirect
+
+- Changed the credentials login Server Action so `email_not_verified` redirects to `/verify-email/resend?email=<email>` instead of only showing an error on the login page.
+- The resend verification page now reads async `searchParams` and passes the email into the form, so the user can send a fresh verification link without typing the address again.
+- Added `defaultValue` support to `InputField` for editable prefilled fields.
+- This redirect only happens after the password check succeeds in `Credentials.authorize`, so it does not create a new account-enumeration path.
+- Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- app/login/actions.ts app/verify-email/resend/page.tsx app/verify-email/resend/resend-form.tsx components/input-field.tsx lib/email/send-email.ts` passed.

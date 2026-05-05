@@ -8,6 +8,7 @@ interface InputFieldProps {
   id?: string;
   placeholder?: string;
   value?: string;
+  defaultValue?: string;
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   type?: string;
   style?: React.CSSProperties;
@@ -25,6 +26,7 @@ export default function InputField({
   id,
   placeholder,
   value,
+  defaultValue,
   onChange,
   type = 'text',
   style: xStyle = {},
@@ -53,6 +55,7 @@ export default function InputField({
         type={effectiveType}
         placeholder={placeholder}
         value={value}
+        defaultValue={defaultValue}
         onChange={onChange}
         autoFocus={autoFocus}
         name={name}

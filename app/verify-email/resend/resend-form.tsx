@@ -9,7 +9,13 @@ import styles from '../verify-email.module.css';
 
 const initialState: ResendVerificationFormState = { error: '', success: '' };
 
-export default function ResendVerificationForm() {
+interface ResendVerificationFormProps {
+  initialEmail?: string;
+}
+
+export default function ResendVerificationForm({
+  initialEmail = '',
+}: ResendVerificationFormProps) {
   const [state, formAction, pending] = useActionState(resendVerificationAction, initialState);
 
   return (
@@ -25,6 +31,7 @@ export default function ResendVerificationForm() {
             name="email"
             type="email"
             placeholder="you@company.com"
+            defaultValue={initialEmail}
             autoComplete="email"
             required
           />
