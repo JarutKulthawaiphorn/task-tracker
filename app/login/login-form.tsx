@@ -19,7 +19,7 @@ export default function LoginForm({ googleAuthEnabled }: { googleAuthEnabled: bo
   const initialLoginState: LoginFormState = {
     error:
       urlError === 'CredentialsSignin' && errorCode === 'email_not_verified'
-        ? 'Please verify your email before signing in.'
+        ? 'Email verification is required before signing in.'
         : urlError === 'CredentialsSignin'
           ? 'Invalid email or password.'
           : '',

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Image from 'next/image';
 
 const PALETTE = ["#5B5BD6", "#16A34A", "#D97706", "#DC2626", "#7C3AED", "#0891B2", "#BE185D"];
 
@@ -52,11 +53,13 @@ export default function Avatar({ name, avatarUrl, size = 28 }: AvatarProps) {
 
   if (avatarUrl && !failed) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <Image
         src={avatarUrl}
         alt={name}
         title={name}
+        width={size}
+        height={size}
+        unoptimized
         onError={() => setFailed(true)}
         style={{ ...sharedStyle, objectFit: "cover" }}
       />

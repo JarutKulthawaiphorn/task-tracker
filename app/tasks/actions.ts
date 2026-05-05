@@ -1,9 +1,9 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { canAccessProject, canAccessTask, getTaskDetail } from '@/lib/queries';
+import { revalidateTaskViews } from '@/lib/task-revalidation';
 import type { Comment, TaskDetail, TaskPriority, TaskStatus } from '@/types';
 
 const TASK_STATUSES = new Set<TaskStatus>(['todo', 'in_progress', 'done', 'archived']);
@@ -40,14 +40,6 @@ export async function loadTaskDetailAction(taskId: string): Promise<TaskDetailRe
     return { taskDetail: null, error: 'Task not found.' };
   }
   return { taskDetail: detail, error: '' };
-}
-
-function revalidateTaskViews() {
-  revalidatePath('/dashboard');
-  revalidatePath('/my-tasks');
-  revalidatePath('/project-board');
-  revalidatePath('/projects');
-  revalidatePath('/search');
 }
 
 function normalizeOptionalDate(value: FormDataEntryValue | null): Date | null {

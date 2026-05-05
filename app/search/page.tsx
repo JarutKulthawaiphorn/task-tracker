@@ -10,7 +10,7 @@ export default async function SearchPage() {
     getSidebarData(userId),
     getSearchTasks(userId),
     getProjects(userId),
-    getUsersBasic(),
+    getUsersBasic(userId),
   ]);
 
   return (

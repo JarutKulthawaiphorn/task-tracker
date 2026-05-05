@@ -11,7 +11,7 @@ export default async function MyTasksPage() {
     getSidebarData(userId),
     getMyTasks(userId),
     getProjects(userId),
-    getUsersBasic(),
+    getUsersBasic(userId),
   ]);
 
   return (

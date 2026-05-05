@@ -13,7 +13,7 @@ import styles from './register.module.css';
 
 const initialRegisterState: RegisterFormState = { error: '' };
 
-/* Register form creates an account, then sends the user to email verification. */
+/* Register form creates an account, then signs the user in when verification is optional. */
 export default function RegisterForm({ googleAuthEnabled }: { googleAuthEnabled: boolean }) {
   const [state, formAction, pending] = useActionState(registerAction, initialRegisterState);
 

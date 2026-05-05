@@ -14,8 +14,30 @@ export type SendEmailResult =
 
 const DEFAULT_FROM = 'onboarding@resend.dev';
 const RESEND_DEV_DOMAIN = 'resend.dev';
+const EMAIL_PROVIDERS = ['console', 'resend'] as const;
+
+type EmailProvider = (typeof EMAIL_PROVIDERS)[number];
 
 export async function sendEmail(options: SendEmailOptions): Promise<SendEmailResult> {
+  const provider = getEmailProvider();
+  if (!provider) {
+    return { ok: false, error: 'EMAIL_PROVIDER must be "console" or "resend".' };
+  }
+
+  if (provider === 'console') {
+    console.info(
+      [
+        '[email:console] Email send skipped. Development email content follows.',
+        `To: ${options.to}`,
+        `From: ${options.from ?? process.env.EMAIL_FROM ?? DEFAULT_FROM}`,
+        `Subject: ${options.subject}`,
+        '',
+        options.text,
+      ].join('\n'),
+    );
+    return { ok: true };
+  }
+
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
     return { ok: false, error: 'RESEND_API_KEY is not set.' };
@@ -81,4 +103,21 @@ function getResendDevHint(from: string): string {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
+}
+
+export function getEmailProvider(): EmailProvider | null {
+  const rawProvider = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+  if (rawProvider) {
+    return isEmailProvider(rawProvider) ? rawProvider : null;
+  }
+
+  return process.env.NODE_ENV === 'production' ? 'resend' : 'console';
+}
+
+export function isConsoleEmailMode(): boolean {
+  return getEmailProvider() === 'console';
+}
+
+function isEmailProvider(value: string): value is EmailProvider {
+  return EMAIL_PROVIDERS.includes(value as EmailProvider);
 }

@@ -26,7 +26,7 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 | Data flow | Trace data from database or mock data to page props, components, forms, and UI updates. | In progress | Practiced with `/projects` and `/dashboard`: session user -> Prisma query helpers -> transformed props -> presentational components. |
 | Auth and security | Understand sessions, current user checks, ownership checks, reset tokens, and safe errors. | In progress | Started with login/register and added password reset with generic success messages. |
 | Database and Prisma | Understand schema models, relations, migrations, generated client, and query helpers. | In progress | Password reset added a token table, migration drift cleanup, and Prisma client generation. |
-| API design | Understand route handlers, validation, status codes, and consistent error shapes. | In progress | Server Actions now handle reset request and reset submit with safe form states. |
+| API design | Understand route handlers, validation, status codes, and consistent error shapes. | In progress | Added task API parsing so invalid JSON, enums, dates, and long text return `{ error }` instead of raw server failures. |
 | Architecture decisions | Understand why code is split into pages, reusable components, helpers, and actions. | Not started | Builds senior developer judgment. |
 | AI collaboration | Learn how to ask for changes, review plans, check results, and use explanations/quizzes. | In progress | Started by creating this memo and AGENTS.md rules. |
 
@@ -112,6 +112,19 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Restored the registration verification flow: create account -> create one-time token -> send email -> verify token -> set `emailVerified`.
 - Practiced why verification links need an app base URL (`APP_URL`) in production; otherwise emails can point to localhost or the wrong domain.
 - Practiced why credentials login should check `emailVerified`, while Google login can mark the email verified because Google already verified ownership.
+
+### 2026-05-04 - Mock Email Mode And Optional Verification
+
+- Practiced separating auth policy from email delivery: `AUTH_REQUIRE_EMAIL_VERIFICATION` controls whether users are blocked before verification, while `EMAIL_PROVIDER` controls whether email is logged or sent through Resend.
+- Added console email mode for mock/local development, so reset links can be tested without owning a real domain.
+- Kept password reset token-based. Knowing a user's email is not enough to set a new password; the user still needs the one-time reset link.
+
+### 2026-05-05 - Next Best-Practices Review Fixes
+
+- Practiced Route Handler safety: public API routes need server-side parsing for JSON shape, enum values, dates, lengths, and numeric fields before Prisma sees the data.
+- Practiced privacy scoping: until the app has a Workspace model, user lookup helpers should return only the signed-in user instead of every user in the database.
+- Practiced Server/Client boundaries: `/forgot-password/page.tsx` can stay a Server Component while only the form uses `useActionState` in a Client Component.
+- Practiced client cache tradeoffs: global dynamic `staleTimes` can make authenticated task data feel stale, so the app returned to Next.js defaults.
 
 ## Quiz History
 

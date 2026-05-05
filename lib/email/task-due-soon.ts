@@ -1,6 +1,7 @@
 import 'server-only';
 
 import prisma from '@/lib/prisma';
+import { isEmailVerificationRequired } from '@/lib/auth-policy';
 import { sendEmail } from './send-email';
 import { buildTaskDueSoonEmail, type TaskDueSoonEmailTask } from './templates/task-due-soon';
 
@@ -32,13 +33,13 @@ export async function sendTaskDueSoonNotifications(now = new Date()): Promise<Ta
   const todayStart = startOfLocalDay(now);
   const tomorrowStart = new Date(todayStart);
   tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  const userEmailFilter = isEmailVerificationRequired()
+    ? { emailTaskDueSoon: true, emailVerified: { not: null } }
+    : { emailTaskDueSoon: true };
 
   const assignments = await prisma.taskAssignee.findMany({
     where: {
-      user: {
-        emailTaskDueSoon: true,
-        emailVerified: { not: null },
-      },
+      user: userEmailFilter,
       task: {
         status: { in: [...OPEN_STATUSES] },
         dueDate: { gte: todayStart, lt: tomorrowStart },

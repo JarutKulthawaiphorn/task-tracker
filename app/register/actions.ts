@@ -1,7 +1,10 @@
 'use server';
 
+import { AuthError } from 'next-auth';
 import { redirect } from 'next/navigation';
 import { sendVerificationEmail } from '@/lib/email/verification';
+import { signIn } from '@/lib/auth';
+import { isEmailVerificationRequired } from '@/lib/auth-policy';
 import { registerUser } from '@/lib/register-user';
 import { validatePassword } from '@/lib/validate-password';
 
@@ -9,7 +12,7 @@ export interface RegisterFormState {
   error: string;
 }
 
-// Handles register form data on the server and sends the verification email.
+// Handles register form data on the server.
 export async function registerAction(
   _previousState: RegisterFormState,
   formData: FormData
@@ -38,11 +41,29 @@ export async function registerAction(
     return { error: result.error };
   }
 
-  const emailResult = await sendVerificationEmail(result.user.id, result.user.email, result.user.name);
-  if (!emailResult.ok) {
-    console.error(`[register] verification email failed: ${emailResult.error}`);
-    return { error: 'Account created, but we could not send the verification email. Please use resend.' };
+  if (isEmailVerificationRequired()) {
+    const emailResult = await sendVerificationEmail(result.user.id, result.user.email, result.user.name);
+    if (!emailResult.ok) {
+      console.error(`[register] verification email failed: ${emailResult.error}`);
+      return { error: 'Account created, but we could not send the verification email. Please use resend.' };
+    }
+
+    redirect('/verify-email');
   }
 
-  redirect('/verify-email');
+  try {
+    await signIn('credentials', {
+      email,
+      password,
+      redirectTo: '/dashboard',
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { error: 'Account created, but we could not sign you in. Please sign in manually.' };
+    }
+
+    throw error;
+  }
+
+  return { error: '' };
 }

@@ -336,9 +336,10 @@ export async function getWorkspaceUsers(userId: string): Promise<User[]> {
   }));
 }
 
-// UserBasic list (for passing to task detail panel)
-export async function getUsersBasic(): Promise<UserBasic[]> {
+// Current solo workspace members. Keep this self-only until a Workspace model exists.
+export async function getUsersBasic(userId: string): Promise<UserBasic[]> {
   const rows = await prisma.user.findMany({
+    where: { id: userId },
     select: { id: true, name: true, avatarUrl: true },
     orderBy: { name: "asc" },
   });

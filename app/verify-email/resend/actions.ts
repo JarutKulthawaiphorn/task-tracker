@@ -1,6 +1,7 @@
 'use server';
 
 import prisma from '@/lib/prisma';
+import { isEmailVerificationRequired } from '@/lib/auth-policy';
 import { sendVerificationEmail } from '@/lib/email/verification';
 
 export interface ResendVerificationFormState {
@@ -18,6 +19,10 @@ export async function resendVerificationAction(
   const start = Date.now();
 
   try {
+    if (!isEmailVerificationRequired()) {
+      return { error: '', success: 'Email verification is not required for this app. Please sign in.' };
+    }
+
     const email = String(formData.get('email') ?? '').trim();
 
     if (!email) {

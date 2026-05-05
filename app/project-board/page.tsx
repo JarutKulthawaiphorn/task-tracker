@@ -18,7 +18,7 @@ export default async function ProjectBoardPage({
   const [shellData, result, users] = await Promise.all([
     getSidebarData(userId),
     getProjectForUser(id, userId),
-    getUsersBasic(),
+    getUsersBasic(userId),
   ]);
 
   if (!result) redirect('/projects');

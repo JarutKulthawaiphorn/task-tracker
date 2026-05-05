@@ -3,6 +3,18 @@ import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
+import { revalidateTaskViews } from "@/lib/task-revalidation";
+import {
+  jsonError,
+  parseOptionalId,
+  parseOptionalPosition,
+  parseOptionalTaskPriority,
+  parseOptionalTaskStatus,
+  parsePatchDueDate,
+  parseTaskDescription,
+  parseTaskTitle,
+  readJsonObject,
+} from "@/lib/task-api-validation";
 
 // GET /api/tasks/[id] — get a single task with full details
 export async function GET(
@@ -70,39 +82,79 @@ export async function PATCH(
     return Response.json({ error: "Task not found" }, { status: 404 });
   }
 
-  const body = await request.json();
-  const { title, description, status, priority, dueDate, position, parentTaskId } =
-    body as {
-      title?: string;
-      description?: string;
-      status?: TaskStatus;
-      priority?: TaskPriority;
-      dueDate?: string | null;
-      position?: number;
-      parentTaskId?: string | null;
-    };
+  const bodyResult = await readJsonObject(request);
+  if (!bodyResult.ok) return jsonError(bodyResult.error);
+
+  const body = bodyResult.value;
+
+  const titleResult = parseTaskTitle(body.title, false);
+  if (!titleResult.ok) return jsonError(titleResult.error);
+
+  const descriptionResult = parseTaskDescription(body.description);
+  if (!descriptionResult.ok) return jsonError(descriptionResult.error);
+
+  const statusResult = parseOptionalTaskStatus(body.status);
+  if (!statusResult.ok) return jsonError(statusResult.error);
+
+  const priorityResult = parseOptionalTaskPriority(body.priority);
+  if (!priorityResult.ok) return jsonError(priorityResult.error);
+
+  const dueDateResult = parsePatchDueDate(body.dueDate);
+  if (!dueDateResult.ok) return jsonError(dueDateResult.error);
+
+  const positionResult = parseOptionalPosition(body.position);
+  if (!positionResult.ok) return jsonError(positionResult.error);
+
+  const parentTaskIdResult = parseOptionalId(body.parentTaskId, "parentTaskId", { allowNull: true });
+  if (!parentTaskIdResult.ok) return jsonError(parentTaskIdResult.error);
+
+  const parentTaskId = parentTaskIdResult.value;
 
   if (parentTaskId) {
+    if (parentTaskId === id) {
+      return Response.json({ error: "A task cannot be its own parent." }, { status: 400 });
+    }
+
     const canUseParent = await canAccessTask(parentTaskId, session.user.id);
     if (!canUseParent) {
       return Response.json({ error: "Parent task not found" }, { status: 404 });
     }
   }
 
-  const updated = await prisma.task.update({
-    where: { id },
-    data: {
-      ...(title !== undefined && { title }),
-      ...(description !== undefined && { description }),
-      ...(status !== undefined && { status }),
-      ...(priority !== undefined && { priority }),
-      ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
-      ...(position !== undefined && { position }),
-      ...(parentTaskId !== undefined && { parentTaskId }),
-    },
-  });
+  const data: {
+    title?: string;
+    description?: string | null;
+    status?: TaskStatus;
+    priority?: TaskPriority;
+    dueDate?: Date | null;
+    position?: number;
+    parentTaskId?: string | null;
+  } = {};
 
-  return Response.json(updated);
+  if (titleResult.value !== undefined) data.title = titleResult.value;
+  if (descriptionResult.value !== undefined) data.description = descriptionResult.value;
+  if (statusResult.value !== undefined) data.status = statusResult.value;
+  if (priorityResult.value !== undefined) data.priority = priorityResult.value;
+  if (dueDateResult.value !== undefined) data.dueDate = dueDateResult.value;
+  if (positionResult.value !== undefined) data.position = positionResult.value;
+  if (parentTaskId !== undefined) data.parentTaskId = parentTaskId;
+
+  if (Object.keys(data).length === 0) {
+    return Response.json({ error: "Provide at least one task field to update." }, { status: 400 });
+  }
+
+  try {
+    const updated = await prisma.task.update({
+      where: { id },
+      data,
+    });
+
+    revalidateTaskViews();
+    return Response.json(updated);
+  } catch (error) {
+    console.error(`[api/tasks] update failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return Response.json({ error: "Could not update the task." }, { status: 500 });
+  }
 }
 
 // DELETE /api/tasks/[id] — delete a task (creator only)
@@ -127,7 +179,13 @@ export async function DELETE(
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  await prisma.task.delete({ where: { id } });
+  try {
+    await prisma.task.delete({ where: { id } });
+  } catch (error) {
+    console.error(`[api/tasks] delete failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    return Response.json({ error: "Could not delete the task." }, { status: 500 });
+  }
 
+  revalidateTaskViews();
   return new Response(null, { status: 204 });
 }

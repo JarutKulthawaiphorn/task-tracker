@@ -75,8 +75,10 @@ Project Settings -> Environment Variables. Required:
 | `AUTH_SECRET` | Generate with `npx auth secret` |
 | `AUTH_URL` | Your production URL, e.g. `https://your-app.vercel.app` |
 | `APP_URL` | Your production URL (used in email links) |
-| `EMAIL_FROM` | Verified sender address (e.g. `noreply@yourdomain.com`). If unset, defaults to `onboarding@resend.dev`, which only delivers to your Resend account owner. |
-| `RESEND_API_KEY` | Resend API key. Required — the app sends all email via Resend. |
+| `EMAIL_PROVIDER` | `console` for mock/dev links in server logs, or `resend` for real email. Defaults to `console` in development and `resend` in production. |
+| `AUTH_REQUIRE_EMAIL_VERIFICATION` | `false` lets users use the app without email verification. Set `true` only when real email sending is configured. |
+| `EMAIL_FROM` | Verified sender address for Resend (e.g. `noreply@yourdomain.com`). If unset, defaults to `onboarding@resend.dev`, which only delivers to your Resend account owner. |
+| `RESEND_API_KEY` | Resend API key. Required when `EMAIL_PROVIDER=resend`. |
 | `CRON_SECRET` | Long random string. Vercel auto-injects `Authorization: Bearer <CRON_SECRET>` when calling cron endpoints, and the route rejects anything else. |
 | `GOOGLE_CLIENT_ID` | Optional — leave blank to hide the Google login button |
 | `GOOGLE_CLIENT_SECRET` | Optional |
@@ -107,6 +109,8 @@ The Hobby plan allows one cron per day. Pro and above allow finer schedules.
 ### 5. After deploy
 
 - Sign up for an account through the deployed site to confirm Credentials login works end-to-end.
+- For a mock deployment without a real email domain, set `EMAIL_PROVIDER=console` and `AUTH_REQUIRE_EMAIL_VERIFICATION=false`. Password reset links will appear in server logs instead of being emailed.
+- For a real deployment, verify a sender domain, then set `EMAIL_PROVIDER=resend`, `EMAIL_FROM`, and `RESEND_API_KEY`. Set `AUTH_REQUIRE_EMAIL_VERIFICATION=true` if you want to require email verification before sign-in.
 - If you set `GOOGLE_CLIENT_ID`, add the Vercel domain to your Google OAuth "Authorized redirect URIs": `https://your-app.vercel.app/api/auth/callback/google`.
 - Trigger the cron manually by calling `POST /api/notifications/task-due-soon` with `Authorization: Bearer <CRON_SECRET>` to verify email sending works.
 

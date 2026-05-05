@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { sendVerificationEmail } from '@/lib/email/verification';
+import { isEmailVerificationRequired } from '@/lib/auth-policy';
 import { registerUser } from '@/lib/register-user';
 
 interface RegisterRequestBody {
@@ -21,13 +22,15 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: result.error }, { status: result.status });
   }
 
-  const emailResult = await sendVerificationEmail(result.user.id, result.user.email, result.user.name);
-  if (!emailResult.ok) {
-    console.error(`[api/auth/register] verification email failed: ${emailResult.error}`);
-    return Response.json(
-      { error: 'Account created, but we could not send the verification email. Please use resend.' },
-      { status: 503 },
-    );
+  if (isEmailVerificationRequired()) {
+    const emailResult = await sendVerificationEmail(result.user.id, result.user.email, result.user.name);
+    if (!emailResult.ok) {
+      console.error(`[api/auth/register] verification email failed: ${emailResult.error}`);
+      return Response.json(
+        { error: 'Account created, but we could not send the verification email. Please use resend.' },
+        { status: 503 },
+      );
+    }
   }
 
   return Response.json(result.user, { status: 201 });

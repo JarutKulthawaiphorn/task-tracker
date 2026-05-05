@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import prisma from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
+import { isEmailVerificationRequired } from "@/lib/auth-policy";
 
 const googleAuthEnabled = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 
@@ -40,7 +41,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
         if (!valid) return null;
 
-        if (!user.emailVerified) {
+        if (isEmailVerificationRequired() && !user.emailVerified) {
           throw new EmailNotVerifiedError();
         }
 

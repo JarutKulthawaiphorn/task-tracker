@@ -28,7 +28,7 @@ export async function loginAction(
     });
   } catch (error) {
     if (error instanceof CredentialsSignin && error.code === 'email_not_verified') {
-      return { error: 'Please verify your email before signing in.' };
+      return { error: 'Email verification is required before signing in.' };
     }
 
     if (error instanceof AuthError) {

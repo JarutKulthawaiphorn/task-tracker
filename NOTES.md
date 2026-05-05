@@ -1,5 +1,11 @@
 # Task Tracker — Build Notes
 
+## Agent Rules Skill Deduplication
+
+- Compared the local `AGENTS.md` rules with the `next-best-practices` skill.
+- Removed duplicate general Next.js Server/Client and Server Action guidance from `AGENTS.md`.
+- Kept project-specific rules for Prisma safety, local Server Action file placement, `useActionState`, page/component data ownership, and prop-type reuse.
+
 ## What Was Built
 
 Full UI implementation of the **Taskr** task management app based on the design handoff in `design_handoff_task_tracker/`.
@@ -625,3 +631,22 @@ Address the failures and warnings from the second QA pass (everything except ema
 
 - Root cause found: local `.env` is configured with an `EMAIL_FROM` sender on `resend.dev`. Resend only allows that testing sender domain to deliver to the Resend account owner's email address; normal users need `EMAIL_FROM` to use a verified custom domain.
 - Improved `lib/email/send-email.ts` so failed Resend responses include the safe provider error message and a clearer `resend.dev` sender hint. This should make future registration/resend logs point directly to the configuration problem instead of only showing the HTTP status code.
+
+## Mock-Friendly Email And Auth Flow
+
+- Reintroduced email provider modes in `lib/email/send-email.ts`: `EMAIL_PROVIDER=console` logs email text to the server console, while `EMAIL_PROVIDER=resend` sends through Resend. Without an explicit env var, development defaults to `console` and production defaults to `resend`.
+- Added `AUTH_REQUIRE_EMAIL_VERIFICATION`. The mock/default path is `false`, so credentials users can sign in immediately after registration. Setting it to `true` restores the old "must verify email before sign-in" behavior.
+- Registration now auto-signs credentials users into `/dashboard` when verification is not required. When verification is required, it still sends the verification email and redirects to `/verify-email`.
+- Password reset stays token-based for safety. In console email mode, the one-time reset link is written to server logs instead of being shown just because someone typed a valid email address.
+- Due-soon notification filtering now only requires `emailVerified` when email verification is required.
+
+## Next Best-Practices Review Fixes
+
+- Scoped `getUsersBasic(userId)` and `/api/users` to the current signed-in user until a real Workspace model exists, so signed-in users cannot enumerate every account in the database.
+- Added `lib/task-api-validation.ts` for task Route Handler parsing: JSON object checks, enum validation, text length checks, finite position checks, and `YYYY-MM-DD` due-date parsing.
+- Hardened `/api/tasks` and `/api/tasks/[id]` so invalid input returns `{ error }` with a 400 response instead of falling through to Prisma errors. Task API mutations now revalidate the same task views as Server Actions.
+- Removed the experimental global `staleTimes` client cache config from `next.config.ts`; authenticated dynamic pages now use the Next.js default dynamic stale time.
+- Split `/forgot-password` into a Server Component page and a small Client Component form.
+- Replaced the native avatar `<img>` with `next/image` using explicit dimensions and `unoptimized` for arbitrary user-provided URLs.
+- No migration needed.
+- Checks: `npm.cmd run typecheck` passed; `npm.cmd exec eslint -- <changed files>` passed.

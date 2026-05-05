@@ -1,6 +1,7 @@
 'use server';
 
 import { sendPasswordResetEmail } from '@/lib/email/password-reset';
+import { isConsoleEmailMode } from '@/lib/email/send-email';
 
 export interface ForgotPasswordFormState {
   error: string;
@@ -11,6 +12,8 @@ export interface ForgotPasswordFormState {
 // We don't want to leak existence, but we also don't want to assert "we sent" when we may not have.
 const GENERIC_SUCCESS =
   "If an account exists with this email, we've sent a password reset link.";
+const GENERIC_CONSOLE_SUCCESS =
+  'If an account exists with this email, a reset link was written to the dev server console.';
 const MIN_RESPONSE_MS = 500;
 
 export async function requestPasswordResetAction(
@@ -35,7 +38,7 @@ export async function requestPasswordResetAction(
       console.error(`[forgot-password] reset email failed: ${result.error}`);
     }
 
-    return { error: '', success: GENERIC_SUCCESS };
+    return { error: '', success: isConsoleEmailMode() ? GENERIC_CONSOLE_SUCCESS : GENERIC_SUCCESS };
   } catch (error) {
     console.error(
       `[forgot-password] unexpected request failure: ${error instanceof Error ? error.message : 'unknown error'}`,
