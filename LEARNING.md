@@ -133,6 +133,8 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced provider configuration: `EMAIL_PROVIDER=resend` turns on real sending, `RESEND_API_KEY` authenticates the request, `EMAIL_FROM` controls the sender, and `APP_URL` controls the link users click.
 - Practiced defensive integration code: the shared email sender returns safe `{ ok: false, error }` results for missing keys, failed Resend responses, or network failures instead of leaking secrets or raw crashes.
 - Updated the unverified-login path so a user who knows the correct password is redirected to `/verify-email/resend`, with their email prefilled. This is safe because the redirect happens only after the password is verified.
+- Added project deletion from the Projects page with a confirmation dialog. Practiced destructive-action safety: the client asks for confirmation, but the Server Action still checks the signed-in user owns the project before deleting.
+- Confirmed due-today task notification emails were already implemented through a cron-protected Route Handler and a `TaskDueSoonEmail` table that prevents duplicate emails for the same user/task pair.
 
 ## Quiz History
 

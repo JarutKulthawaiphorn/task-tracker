@@ -13,16 +13,23 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 20px;
-  cursor: pointer;
+  position: relative;
   transition: box-shadow 0.15s, border-color 0.15s;
-  text-decoration: none;
   display: block;
+  overflow: hidden;
 }
 
 .card:hover {
   box-shadow: var(--shadow-md);
   border-color: var(--border-hover);
+}
+
+.cardLink {
+  display: block;
+  padding: 20px;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
 }
 
 .cardTop {
@@ -51,6 +58,7 @@
 .projectMeta {
   flex: 1;
   min-width: 0;
+  padding-right: 34px;
 }
 
 .projectName {
@@ -116,6 +124,107 @@
   display: flex;
   align-items: center;
   gap: 3px;
+}
+
+.deleteButton {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-xs);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+
+.deleteButton:hover {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 24%, transparent);
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+
+.deleteButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.cardError {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--danger) 24%, transparent);
+  font-size: var(--font-sm);
+  line-height: 1.4;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.confirmLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.34);
+}
+
+.confirmDialog {
+  width: min(400px, 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  padding: 18px;
+}
+
+.confirmIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  margin-bottom: 12px;
+}
+
+.confirmTitle {
+  color: var(--text);
+  font-size: var(--font-md);
+  font-weight: 700;
+  margin: 0 0 6px;
+}
+
+.confirmText {
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.confirmError {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: var(--radius-md);
+  font-size: var(--font-sm);
+  margin: 0 0 12px;
+  padding: 8px 10px;
+}
+
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 @media (max-width: 700px) {

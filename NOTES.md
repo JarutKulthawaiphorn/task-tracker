@@ -666,3 +666,12 @@ Address the failures and warnings from the second QA pass (everything except ema
 - Added `defaultValue` support to `InputField` for editable prefilled fields.
 - This redirect only happens after the password check succeeds in `Credentials.authorize`, so it does not create a new account-enumeration path.
 - Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- app/login/actions.ts app/verify-email/resend/page.tsx app/verify-email/resend/resend-form.tsx components/input-field.tsx lib/email/send-email.ts` passed.
+
+## Project Card Delete Confirmation
+
+- Added a project delete Server Action with session and ownership checks. It deletes only projects owned by the signed-in user and revalidates project/task views afterward.
+- Added a trash icon button on each Projects page card. Clicking it opens a confirmation dialog with Cancel and Delete project actions instead of deleting immediately.
+- Changed project cards from a full-card `<Link>` into a card with a link body plus a separate delete button, avoiding nested interactive elements.
+- Confirmed the due-today task notification email system already exists: `/api/notifications/task-due-soon`, `sendTaskDueSoonNotifications`, `TaskDueSoonEmail` duplicate prevention, and the Vercel daily cron.
+- No migration needed.
+- Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- app/projects/actions.ts components/projects/project-grid.tsx` passed. ESLint ignores CSS modules in this config, so `components/projects/project-grid.module.css` was not linted.
