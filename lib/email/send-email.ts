@@ -12,8 +12,10 @@ export type SendEmailResult =
   | { ok: true }
   | { ok: false; error: string };
 
-const DEFAULT_FROM = 'onboarding@resend.dev';
+const DEFAULT_FROM = 'Taskr <noreply@notification.jarut-dev.com>';
+const RESEND_EMAILS_ENDPOINT = 'https://api.resend.com/emails';
 const RESEND_DEV_DOMAIN = 'resend.dev';
+const RESEND_USER_AGENT = 'task-tracker/0.1.0';
 const EMAIL_PROVIDERS = ['console', 'resend'] as const;
 
 type EmailProvider = (typeof EMAIL_PROVIDERS)[number];
@@ -44,20 +46,28 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
   }
 
   const from = options.from ?? process.env.EMAIL_FROM ?? DEFAULT_FROM;
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from,
-      to: options.to,
-      subject: options.subject,
-      html: options.html,
-      text: options.text,
-    }),
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(RESEND_EMAILS_ENDPOINT, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'User-Agent': RESEND_USER_AGENT,
+      },
+      body: JSON.stringify({
+        from,
+        to: options.to,
+        subject: options.subject,
+        html: options.html,
+        text: options.text,
+      }),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'unknown network error';
+    return { ok: false, error: `Could not reach Resend: ${message}` };
+  }
 
   if (!response.ok) {
     const providerMessage = await readResendError(response);

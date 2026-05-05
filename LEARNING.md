@@ -126,6 +126,13 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Practiced Server/Client boundaries: `/forgot-password/page.tsx` can stay a Server Component while only the form uses `useActionState` in a Client Component.
 - Practiced client cache tradeoffs: global dynamic `staleTimes` can make authenticated task data feel stale, so the app returned to Next.js defaults.
 
+### 2026-05-05 - Resend Verified Domain Setup
+
+- Connected the existing verification and password-reset email flows to the verified Resend sender domain `notification.jarut-dev.com`.
+- Practiced sender identity: after a domain is verified in Resend, the app can send from an address at that domain, such as `noreply@notification.jarut-dev.com`.
+- Practiced provider configuration: `EMAIL_PROVIDER=resend` turns on real sending, `RESEND_API_KEY` authenticates the request, `EMAIL_FROM` controls the sender, and `APP_URL` controls the link users click.
+- Practiced defensive integration code: the shared email sender returns safe `{ ok: false, error }` results for missing keys, failed Resend responses, or network failures instead of leaking secrets or raw crashes.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |

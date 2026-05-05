@@ -650,3 +650,11 @@ Address the failures and warnings from the second QA pass (everything except ema
 - Replaced the native avatar `<img>` with `next/image` using explicit dimensions and `unoptimized` for arbitrary user-provided URLs.
 - No migration needed.
 - Checks: `npm.cmd run typecheck` passed; `npm.cmd exec eslint -- <changed files>` passed.
+
+## Resend Verified Domain Sending
+
+- Updated the shared email sender default from Resend's sandbox sender to `Taskr <noreply@notification.jarut-dev.com>`, matching the verified Resend domain.
+- Added the required `User-Agent` header to direct Resend HTTP API requests and wrapped network failures so callers receive `{ ok: false, error }` instead of an uncaught fetch exception.
+- Updated `.env.example` and `README.md` so production setup points verification, password reset, and due-today emails at the verified sender domain.
+- Verification and reset password already route through `sendEmail`, so no new Prisma migration or token-flow rewrite was needed.
+- Production env needed for real delivery: `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM="Taskr <noreply@notification.jarut-dev.com>"`, and a correct `APP_URL`.
