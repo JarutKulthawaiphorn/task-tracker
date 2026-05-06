@@ -95,11 +95,6 @@
   color: #52525B;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  text-decoration: none;
-}
-
-.projectsLabel:hover {
-  color: #E4E4E7;
 }
 
 .projectDot {

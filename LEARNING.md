@@ -136,6 +136,19 @@ Build the skills needed to work well with AI coding tools and create stronger fu
 - Added project deletion from the Projects page with a confirmation dialog. Practiced destructive-action safety: the client asks for confirmation, but the Server Action still checks the signed-in user owns the project before deleting.
 - Confirmed due-today task notification emails were already implemented through a cron-protected Route Handler and a `TaskDueSoonEmail` table that prevents duplicate emails for the same user/task pair.
 
+### 2026-05-05 - Deleted Account Session Invalidation
+
+- Practiced stateless JWT session safety: a browser cookie can outlive the database user row it points to.
+- Updated the auth callback so every session read verifies `token.id` still exists in `User`; if it does not, the JWT callback returns `null` and the app treats the browser as logged out.
+- Updated sidebar data loading to fail closed: if the current user row is missing, the app redirects to `/login` instead of showing an `Unknown` account.
+- Practiced the limitation of stateless cookies: the server cannot directly reach into Chrome from Edge, but it can reject Chrome's old cookie on the next request.
+
+### 2026-05-06 - Navigation Empty States And OAuth Profile Safety
+
+- Practiced empty-state navigation: when a user has no projects, the new-task control should guide them to create a project instead of becoming a dead disabled button.
+- Practiced Link vs. button intent: `/projects` navigation uses `next/link` because it is a normal route change, while opening the task dialog stays a button because it changes local UI state.
+- Practiced OAuth merge safety: Google profile data is useful when creating a new account, but after the user edits their saved profile, later Google logins should not overwrite those app-owned fields.
+
 ## Quiz History
 
 | Date | Topic | Question | User Answer Summary | Result |

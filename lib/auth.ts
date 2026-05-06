@@ -74,24 +74,53 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         token.id = user.id;
       }
 
-      // Google login — find or create the user in our DB
+      // Google login — create new users from Google, but preserve edited profile
+      // fields for existing users.
       if (account?.provider === "google" && profile?.email) {
-        const dbUser = await prisma.user.upsert({
+        const existingUser = await prisma.user.findUnique({
           where: { email: profile.email },
-          update: {
-            name: profile.name ?? token.name ?? "Google User",
-            avatarUrl: (profile as { picture?: string }).picture ?? null,
-            emailVerified: new Date(),
-          },
-          create: {
-            email: profile.email,
-            name: profile.name ?? "Google User",
-            passwordHash: "",
-            avatarUrl: (profile as { picture?: string }).picture ?? null,
-            emailVerified: new Date(),
-          },
+          select: { id: true, emailVerified: true },
         });
-        token.id = dbUser.id;
+
+        if (existingUser) {
+          if (!existingUser.emailVerified) {
+            await prisma.user.update({
+              where: { id: existingUser.id },
+              data: { emailVerified: new Date() },
+            });
+          }
+
+          token.id = existingUser.id;
+        } else {
+          const dbUser = await prisma.user.create({
+            data: {
+              email: profile.email,
+              name: profile.name ?? "Google User",
+              passwordHash: "",
+              avatarUrl: (profile as { picture?: string }).picture ?? null,
+              emailVerified: new Date(),
+            },
+            select: { id: true },
+          });
+
+          token.id = dbUser.id;
+        }
+      }
+
+      // JWT sessions live in browser cookies. If another browser deleted this
+      // account, reject the stale cookie the next time it tries to read a session.
+      const tokenUserId = typeof token.id === "string" ? token.id : null;
+      if (!tokenUserId) {
+        return null;
+      }
+
+      const activeUser = await prisma.user.findUnique({
+        where: { id: tokenUserId },
+        select: { id: true },
+      });
+
+      if (!activeUser) {
+        return null;
       }
 
       return token;

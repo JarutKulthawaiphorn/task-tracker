@@ -64,10 +64,16 @@ export default function Sidebar({ user, projects }: SidebarProps) {
       {/* Projects section */}
       <div className={styles.projectsSection}>
         <div className={styles.projectsHeader}>
-          <Link href="/projects" className={styles.projectsLabel}>
-            Projects
-          </Link>
+          <span className={styles.projectsLabel}>Projects</span>
         </div>
+
+        <Link
+          href="/projects"
+          className={`${styles.navItem} ${pathname === '/projects' ? styles.navItemActive : ''}`}
+        >
+          <Icon name="folder" size={15} />
+          <span className={styles.navLabel}>All Projects</span>
+        </Link>
 
         {projects.map((p, i) => {
           const active = pathname === `/project-board?id=${p.id}`;

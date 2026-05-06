@@ -85,7 +85,7 @@
 /* Fields */
 .field {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 20px;
   margin-bottom: 16px;
 }
@@ -110,6 +110,13 @@
 
 .fieldValue {
   flex: 1;
+  min-width: 0;
+}
+
+.fieldValue input,
+.fieldValue button,
+.readOnlyValue {
+  font-size: var(--font-sm);
 }
 
 /* Photo upload */

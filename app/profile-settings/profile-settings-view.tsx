@@ -150,7 +150,7 @@ function ProfileTab({ user }: { user: ProfileUser }) {
         {state.error && <p className={styles.error}>{state.error}</p>}
         {state.success && <p className={styles.success}>{state.success}</p>}
         <form action={formAction}>
-          <SettingField label="Profile photo" hint="Paste an image URL for now. File upload can come later.">
+          <SettingField label="Profile photo" hint="Paste an image URL">
             <div className={styles.photoRow}>
               <Avatar name={name || user.name} avatarUrl={avatarUrl || null} size={56} />
               <InputField
@@ -172,7 +172,7 @@ function ProfileTab({ user }: { user: ProfileUser }) {
               required
             />
           </SettingField>
-          <SettingField label="Email" hint="Changing email requires a separate verification flow.">
+          <SettingField label="Email">
             <div className={styles.readOnlyValue}>{user.email}</div>
           </SettingField>
           <div className={styles.actions}>

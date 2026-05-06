@@ -359,8 +359,11 @@ export async function getSidebarData(userId: string) {
       orderBy: { createdAt: "asc" },
     }),
   ]);
+
+  if (!user) redirect("/login");
+
   return {
-    user: user ?? { name: "Unknown", email: "", avatarUrl: null },
+    user,
     projects: projects.map((p) => ({
       id: p.id,
       name: p.name,

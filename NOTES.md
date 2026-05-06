@@ -675,3 +675,21 @@ Address the failures and warnings from the second QA pass (everything except ema
 - Confirmed the due-today task notification email system already exists: `/api/notifications/task-due-soon`, `sendTaskDueSoonNotifications`, `TaskDueSoonEmail` duplicate prevention, and the Vercel daily cron.
 - No migration needed.
 - Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- app/projects/actions.ts components/projects/project-grid.tsx` passed. ESLint ignores CSS modules in this config, so `components/projects/project-grid.module.css` was not linted.
+
+## Deleted Account Session Invalidation
+
+- JWT sessions now verify that `token.id` still belongs to an existing `User` in `lib/auth.ts`.
+- If an account is deleted in one browser while another browser still has the old signed cookie, Auth.js now receives `null` from the JWT callback and treats that stale cookie as signed out.
+- `getSidebarData` now redirects to `/login` if the user row is missing, so protected pages cannot render with the sidebar fallback user named `Unknown`.
+- No migration needed.
+- Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- lib/auth.ts lib/queries.ts` passed.
+
+## Sidebar, Empty Project CTA, And Google Profile Preservation
+
+- Sidebar project navigation now uses a plain `Projects` section label plus a dedicated `All Projects` link at the top of the project list.
+- Empty project states in `NewTaskButton` now link to `/projects` with the label `Create New Project` instead of showing a disabled task button.
+- Google sign-in now preserves saved profile edits for existing users. New Google users still get their initial name/avatar from Google, but later Google logins no longer overwrite `User.name` or `User.avatarUrl`.
+- Profile settings copy was tightened: profile photo hint is `Paste an image URL`, and the email hint was removed.
+- Profile settings field rows now center labels and controls, and profile inputs/buttons use the same smaller control text size as compact filter controls.
+- No migration needed.
+- Checks: `npx.cmd tsc --noEmit` passed; `npm.cmd exec eslint -- components/sidebar.tsx components/tasks/new-task-button.tsx lib/auth.ts app/profile-settings/profile-settings-view.tsx` passed.

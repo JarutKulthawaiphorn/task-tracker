@@ -1,11 +1,13 @@
 'use client';
 
 import { useActionState, useEffect, useId, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Btn from '@/components/btn';
 import Icon from '@/components/icon';
 import { createTaskAction, type TaskFormState } from '@/app/tasks/actions';
 import type { Project, TaskPriority, TaskStatus } from '@/types';
+import buttonStyles from '@/components/btn.module.css';
 import styles from './new-task-button.module.css';
 
 const initialState: TaskFormState = { error: '', success: '' };
@@ -36,6 +38,24 @@ export default function NewTaskButton({
 }: NewTaskButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const disabled = projects.length === 0;
+  const emptyProjectLabel = 'Create New Project';
+
+  if (disabled) {
+    return trigger === 'inline' ? (
+      <Link href="/projects" className={styles.inlineButton}>
+        <Icon name="plus" size={13} />
+        {emptyProjectLabel}
+      </Link>
+    ) : (
+      <Link
+        href="/projects"
+        className={`${buttonStyles.btn} ${buttonStyles.primary} ${buttonStyles[size]} ${styles.emptyProjectLink}`}
+      >
+        <Icon name="plus" size={14} />
+        {emptyProjectLabel}
+      </Link>
+    );
+  }
 
   return (
     <>
@@ -44,14 +64,13 @@ export default function NewTaskButton({
           type="button"
           className={styles.inlineButton}
           onClick={() => setIsOpen(true)}
-          disabled={disabled}
         >
           <Icon name="plus" size={13} />
-          {disabled ? 'Create a project first' : label}
+          {label}
         </button>
       ) : (
-        <Btn icon="plus" size={size} onClick={() => setIsOpen(true)} disabled={disabled}>
-          {disabled ? 'Create a project first' : label}
+        <Btn icon="plus" size={size} onClick={() => setIsOpen(true)}>
+          {label}
         </Btn>
       )}
 
