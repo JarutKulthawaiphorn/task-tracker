@@ -219,12 +219,16 @@ export async function getProjectTasks(projectId: string, userId: string): Promis
   return rows.map(toTask);
 }
 
-// All tasks visible to a user (for search)
+// All tasks visible to a user (for search).
+// Capped at 200 rows so a user with thousands of tasks doesn't trigger a
+// full table scan and ship a giant payload to the client. If we ever need
+// real search, switch to a paginated / indexed text search.
 export async function getSearchTasks(userId: string): Promise<Task[]> {
   const rows = await prisma.task.findMany({
     where: { project: { ownerId: userId } },
     include: TASK_LIST_INCLUDES,
     orderBy: { createdAt: "desc" },
+    take: 200,
   });
   return rows.map(toTask);
 }

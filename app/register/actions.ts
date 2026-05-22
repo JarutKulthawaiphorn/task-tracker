@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { sendVerificationEmail } from '@/lib/email/verification';
 import { registerUser } from '@/lib/register-user';
 import { validatePassword } from '@/lib/validate-password';
+import { checkRateLimit, formatRetryAfter, getClientIp } from '@/lib/rate-limit';
 
 export interface RegisterFormState {
   error: string;
@@ -21,6 +22,15 @@ export async function registerAction(
 
   if (!firstName || !email || !password) {
     return { error: 'First name, email and password are required.' };
+  }
+
+  // Rate-limit by IP to prevent signup abuse / spam-account farms.
+  // 5 per hour is fine for genuine users (failed validation, retries) but
+  // makes mass automated signups impractical.
+  const ip = await getClientIp();
+  const limit = await checkRateLimit('register', `ip:${ip}`);
+  if (!limit.ok) {
+    return { error: `Too many signup attempts. Try again in ${formatRetryAfter(limit.retryAfterSeconds)}.` };
   }
 
   const passwordCheck = validatePassword(password);

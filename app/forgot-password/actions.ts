@@ -1,6 +1,7 @@
 'use server';
 
 import { sendPasswordResetEmail } from '@/lib/email/password-reset';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 export interface ForgotPasswordFormState {
   error: string;
@@ -26,6 +27,15 @@ export async function requestPasswordResetAction(
 
     if (!isValidEmailShape(email)) {
       return { error: 'Enter a valid email address.', success: '' };
+    }
+
+    // Rate-limit per email so attackers can't spam someone's inbox with
+    // reset links by rotating IPs. 3 per hour per email. Returns the
+    // generic success on limit hit to keep enumeration protection.
+    const emailKey = email.toLowerCase();
+    const limit = await checkRateLimit('forgotPassword', `email:${emailKey}`);
+    if (!limit.ok) {
+      return { error: '', success: GENERIC_SUCCESS };
     }
 
     const result = await sendPasswordResetEmail(email);

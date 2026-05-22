@@ -37,6 +37,7 @@ model User {
   emailVerified    DateTime?
   emailTaskDueSoon Boolean   @default(true)
   createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
 
   ownedProjects           Project[]                @relation("ProjectOwner")
   createdTasks            Task[]                   @relation("TaskCreator")
@@ -81,7 +82,7 @@ model Project {
   archivedAt  DateTime?
   createdAt   DateTime  @default(now())
 
-  owner  User    @relation("ProjectOwner", fields: [ownerId], references: [id])
+  owner  User    @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: Cascade)
   tasks  Task[]
   labels Label[]
 
@@ -175,7 +176,7 @@ model Comment {
   editedAt  DateTime?
 
   task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  author User @relation(fields: [authorId], references: [id])
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([authorId])
@@ -190,7 +191,7 @@ model ActivityLog {
   createdAt DateTime @default(now())
 
   task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  actor User @relation(fields: [actorId], references: [id])
+  actor User @relation(fields: [actorId], references: [id], onDelete: Cascade)
 
   @@index([taskId])
   @@index([actorId])
