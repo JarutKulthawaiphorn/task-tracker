@@ -14,8 +14,8 @@ export default function ProjectGrid({ projects }: ProjectGridProps) {
   return (
     <div className={styles.content}>
       <div className={styles.grid}>
-        {projects.map((p, i) => (
-          <ProjectCard key={i} project={p} />
+        {projects.map((p) => (
+          <ProjectCard key={p.id} project={p} />
         ))}
 
         <NewProjectButton trigger="card" />
@@ -53,7 +53,7 @@ function ProjectCard({ project: p }: { project: Project }) {
       <div className={styles.cardFooter}>
         <div className={styles.members}>
           {p.members.map((uid, i) => (
-            <div key={i} style={{ marginLeft: i === 0 ? 0 : -6 }}>
+            <div key={uid} style={{ marginLeft: i === 0 ? 0 : -6 }}>
               <Avatar name={uid} size={24} />
             </div>
           ))}

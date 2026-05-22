@@ -66,9 +66,26 @@ export async function PATCH(
     color?: string;
   };
 
+  // Reject empty-string name (PATCH should not blank a required field).
+  if (name !== undefined && !name.trim()) {
+    return Response.json({ error: "name cannot be empty" }, { status: 400 });
+  }
+  if (name !== undefined && name.length > 80) {
+    return Response.json({ error: "name must be 80 characters or fewer" }, { status: 400 });
+  }
+  if (description !== undefined && description.length > 1000) {
+    return Response.json({ error: "description must be 1000 characters or fewer" }, { status: 400 });
+  }
+
+  // Only include fields that were actually sent — avoids writing `undefined`
+  // and prevents callers from blanking fields by omission.
   const updated = await prisma.project.update({
     where: { id },
-    data: { name, description, color },
+    data: {
+      ...(name !== undefined && { name }),
+      ...(description !== undefined && { description }),
+      ...(color !== undefined && { color }),
+    },
   });
 
   return Response.json(updated);

@@ -15,9 +15,24 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = request.nextUrl;
   const projectId = searchParams.get("projectId") ?? undefined;
-  const status = searchParams.get("status") as TaskStatus | null;
-  const priority = searchParams.get("priority") as TaskPriority | null;
   const assigneeId = searchParams.get("assigneeId") ?? undefined;
+
+  // Validate enum query params at the boundary. An invalid value is silently
+  // dropped (treated as "no filter") rather than crashing Prisma at the WHERE.
+  const VALID_STATUSES = new Set<TaskStatus>(["todo", "in_progress", "done", "archived"]);
+  const VALID_PRIORITIES = new Set<TaskPriority>(["low", "medium", "high", "urgent"]);
+
+  const rawStatus = searchParams.get("status");
+  const status =
+    rawStatus && VALID_STATUSES.has(rawStatus as TaskStatus)
+      ? (rawStatus as TaskStatus)
+      : undefined;
+
+  const rawPriority = searchParams.get("priority");
+  const priority =
+    rawPriority && VALID_PRIORITIES.has(rawPriority as TaskPriority)
+      ? (rawPriority as TaskPriority)
+      : undefined;
 
   const tasks = await prisma.task.findMany({
     where: {

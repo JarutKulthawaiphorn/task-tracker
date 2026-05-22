@@ -33,9 +33,9 @@ export default function MyTasksTable({myTasksTableProps}: {myTasksTableProps: My
             </tr>
           </thead>
           <tbody>
-            {myTasksTableProps.map((prop, i) => {
+            {myTasksTableProps.map((prop) => {
               return (
-                <tr key={i} className={styles.tr}>
+                <tr key={prop.recentTask.id} className={styles.tr}>
                   <TaskCell task={prop.recentTask} />
                   <ProjectCell project={prop.project} />
                   <PriorityCell priority={prop.recentTask.priority} />

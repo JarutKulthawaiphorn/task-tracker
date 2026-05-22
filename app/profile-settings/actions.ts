@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { auth } from '@/lib/auth';
+import { auth, signOut } from '@/lib/auth';
 import { deleteUserAccount } from '@/lib/account/delete-account';
 import { setPassword, changePassword } from '@/lib/set-password';
 import prisma from '@/lib/prisma';
@@ -125,6 +125,12 @@ export async function deleteAccountAction(
     return { error: 'Could not delete your account. Please try again.', success: '' };
   }
 
+  // Sign out and redirect immediately. Without this, the JWT cookie still
+  // exists in the browser and the user can navigate to authenticated pages
+  // until the stale-session check in the `jwt` callback invalidates them.
+  // `signOut` throws a redirect, so the return below is unreachable but
+  // kept to satisfy the function's return type.
+  await signOut({ redirectTo: '/login?accountDeleted=1' });
   return { error: '', success: 'Account deleted.' };
 }
 

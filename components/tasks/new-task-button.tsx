@@ -169,8 +169,8 @@ function NewTaskDialog({
                   defaultValue={selectedProjectId}
                   required
                 >
-                  {projects.map((project, i) => (
-                    <option key={i} value={project.id}>{project.name}</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>{project.name}</option>
                   ))}
                 </select>
               )}
@@ -179,8 +179,8 @@ function NewTaskDialog({
             <div className={styles.field}>
               <label className={styles.label} htmlFor="task-priority">Priority</label>
               <select id="task-priority" name="priority" className={styles.select} defaultValue="medium">
-                {PRIORITY_OPTIONS.map((priority, i) => (
-                  <option key={i} value={priority.value}>{priority.label}</option>
+                {PRIORITY_OPTIONS.map((priority) => (
+                  <option key={priority.value} value={priority.value}>{priority.label}</option>
                 ))}
               </select>
             </div>
