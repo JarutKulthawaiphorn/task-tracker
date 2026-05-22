@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
+import { parseJsonBody } from "@/lib/api/parse-body";
 
 // GET /api/tasks/[id]/comments — list all comments on a task
 export async function GET(
@@ -48,8 +49,9 @@ export async function POST(
     return Response.json({ error: "Task not found" }, { status: 404 });
   }
 
-  const body = await request.json();
-  const { body: commentBody } = body as { body: string };
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { body: commentBody } = parsed.body as { body: string };
 
   if (!commentBody?.trim()) {
     return Response.json({ error: "body is required" }, { status: 400 });

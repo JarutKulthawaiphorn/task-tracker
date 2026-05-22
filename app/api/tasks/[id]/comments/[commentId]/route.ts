@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { parseJsonBody } from "@/lib/api/parse-body";
 
 // PATCH /api/tasks/[id]/comments/[commentId] — edit a comment (author only)
 export async function PATCH(
@@ -24,8 +25,9 @@ export async function PATCH(
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const body = await request.json();
-  const { body: newBody } = body as { body: string };
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { body: newBody } = parsed.body as { body: string };
 
   if (!newBody?.trim()) {
     return Response.json({ error: "body is required" }, { status: 400 });

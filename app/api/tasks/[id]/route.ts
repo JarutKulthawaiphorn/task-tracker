@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
+import { parseJsonBody } from "@/lib/api/parse-body";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
 
 // GET /api/tasks/[id] — get a single task with full details
@@ -70,9 +71,10 @@ export async function PATCH(
     return Response.json({ error: "Task not found" }, { status: 404 });
   }
 
-  const body = await request.json();
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
   const { title, description, status, priority, dueDate, position, parentTaskId } =
-    body as {
+    parsed.body as {
       title?: string;
       description?: string;
       status?: TaskStatus;

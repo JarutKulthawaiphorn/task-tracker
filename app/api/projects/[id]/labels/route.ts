@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessProject } from "@/lib/queries";
+import { parseJsonBody } from "@/lib/api/parse-body";
 
 // GET /api/projects/[id]/labels — list labels for a project
 export async function GET(
@@ -45,8 +46,9 @@ export async function POST(
     return Response.json({ error: "Project not found" }, { status: 404 });
   }
 
-  const body = await request.json();
-  const { name, color } = body as { name: string; color: string };
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { name, color } = parsed.body as { name: string; color: string };
 
   if (!name || !color) {
     return Response.json({ error: "name and color are required" }, { status: 400 });

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessProject, canAccessTask } from "@/lib/queries";
+import { parseJsonBody } from "@/lib/api/parse-body";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
 
 // GET /api/tasks — list tasks with optional query filters
@@ -48,9 +49,10 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
   const { title, description, status, priority, dueDate, projectId, parentTaskId, position } =
-    body as {
+    parsed.body as {
       title: string;
       description?: string;
       status?: TaskStatus;

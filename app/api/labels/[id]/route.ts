@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { parseJsonBody } from "@/lib/api/parse-body";
 
 // PATCH /api/labels/[id] — update a label's name or color
 export async function PATCH(
@@ -21,8 +22,9 @@ export async function PATCH(
     return Response.json({ error: "Label not found" }, { status: 404 });
   }
 
-  const body = await request.json();
-  const { name, color } = body as { name?: string; color?: string };
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { name, color } = parsed.body as { name?: string; color?: string };
 
   const updated = await prisma.label.update({
     where: { id },

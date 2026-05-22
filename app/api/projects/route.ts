@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { parseJsonBody } from "@/lib/api/parse-body";
 
 // GET /api/projects — list all projects owned by the current user
 export async function GET() {
@@ -30,8 +31,9 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { name, description, color } = body as {
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { name, description, color } = parsed.body as {
     name: string;
     description?: string;
     color?: string;

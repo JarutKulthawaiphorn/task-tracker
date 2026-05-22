@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { parseJsonBody } from "@/lib/api/parse-body";
 
 // GET /api/users/me — get the current user's profile
 export async function GET() {
@@ -28,8 +29,9 @@ export async function PATCH(request: NextRequest) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await request.json();
-  const { name, avatarUrl } = body as { name?: string; avatarUrl?: string };
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) return parsed.response;
+  const { name, avatarUrl } = parsed.body as { name?: string; avatarUrl?: string };
 
   const updated = await prisma.user.update({
     where: { id: session.user.id },
