@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, noContent, badRequest, notFound } from "@/lib/api/responses";
 
 // GET /api/tasks/[id]/labels — list labels on a task
 export async function GET(
@@ -16,7 +17,7 @@ export async function GET(
 
   const canReadTask = await canAccessTask(id, authed.userId);
   if (!canReadTask) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const taskLabels = await prisma.taskLabel.findMany({
@@ -24,7 +25,7 @@ export async function GET(
     include: { label: true },
   });
 
-  return Response.json(taskLabels.map((tl) => tl.label));
+  return ok(taskLabels.map((tl) => tl.label));
 }
 
 // POST /api/tasks/[id]/labels — attach a label to a task
@@ -41,7 +42,7 @@ export async function POST(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const parsed = await parseJsonBody(request);
@@ -49,7 +50,7 @@ export async function POST(
   const { labelId } = parsed.body as { labelId: string };
 
   if (!labelId) {
-    return Response.json({ error: "labelId is required" }, { status: 400 });
+    return badRequest("labelId is required");
   }
 
   const label = await prisma.label.findFirst({
@@ -57,7 +58,7 @@ export async function POST(
     select: { id: true },
   });
   if (!label) {
-    return Response.json({ error: "Label not found" }, { status: 404 });
+    return notFound("Label not found");
   }
 
   const taskLabel = await prisma.taskLabel.create({
@@ -65,7 +66,7 @@ export async function POST(
     include: { label: true },
   });
 
-  return Response.json(taskLabel.label, { status: 201 });
+  return created(taskLabel.label);
 }
 
 // DELETE /api/tasks/[id]/labels — detach a label from a task
@@ -83,7 +84,7 @@ export async function DELETE(
   const { labelId } = parsed.body as { labelId: string };
 
   if (!labelId) {
-    return Response.json({ error: "labelId is required" }, { status: 400 });
+    return badRequest("labelId is required");
   }
 
   const taskLabel = await prisma.taskLabel.findFirst({
@@ -94,12 +95,12 @@ export async function DELETE(
     },
   });
   if (!taskLabel) {
-    return Response.json({ error: "Label not attached to this task" }, { status: 404 });
+    return notFound("Label not attached to this task");
   }
 
   await prisma.taskLabel.delete({
     where: { taskId_labelId: { taskId: id, labelId } },
   });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

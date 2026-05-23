@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, badRequest } from "@/lib/api/responses";
 
 // GET /api/projects — list all projects owned by the current user
 export async function GET() {
@@ -19,7 +20,7 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  return Response.json(projects);
+  return ok(projects);
 }
 
 // POST /api/projects — create a new project
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
   };
 
   if (!name) {
-    return Response.json({ error: "name is required" }, { status: 400 });
+    return badRequest("name is required");
   }
 
   const project = await prisma.project.create({
@@ -48,5 +49,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return Response.json(project, { status: 201 });
+  return created(project);
 }

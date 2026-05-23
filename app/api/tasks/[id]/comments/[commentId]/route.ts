@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, badRequest, forbidden, notFound } from "@/lib/api/responses";
 
 // PATCH /api/tasks/[id]/comments/[commentId] — edit a comment (author only)
 export async function PATCH(
@@ -17,10 +18,10 @@ export async function PATCH(
     where: { id: commentId, taskId: id, task: { project: { ownerId: authed.userId } } },
   });
   if (!comment) {
-    return Response.json({ error: "Comment not found" }, { status: 404 });
+    return notFound("Comment not found");
   }
   if (comment.authorId !== authed.userId) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+    return forbidden();
   }
 
   const parsed = await parseJsonBody(request);
@@ -28,7 +29,7 @@ export async function PATCH(
   const { body: newBody } = parsed.body as { body: string };
 
   if (!newBody?.trim()) {
-    return Response.json({ error: "body is required" }, { status: 400 });
+    return badRequest("body is required");
   }
 
   const updated = await prisma.comment.update({
@@ -37,7 +38,7 @@ export async function PATCH(
     include: { author: { select: { id: true, name: true, avatarUrl: true } } },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }
 
 // DELETE /api/tasks/[id]/comments/[commentId] — delete a comment (author only)
@@ -54,13 +55,13 @@ export async function DELETE(
     where: { id: commentId, taskId: id, task: { project: { ownerId: authed.userId } } },
   });
   if (!comment) {
-    return Response.json({ error: "Comment not found" }, { status: 404 });
+    return notFound("Comment not found");
   }
   if (comment.authorId !== authed.userId) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+    return forbidden();
   }
 
   await prisma.comment.delete({ where: { id: commentId } });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

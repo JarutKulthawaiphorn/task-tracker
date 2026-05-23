@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, badRequest, notFound } from "@/lib/api/responses";
 
 // GET /api/tasks/[id]/comments — list all comments on a task
 export async function GET(
@@ -16,7 +17,7 @@ export async function GET(
 
   const canReadTask = await canAccessTask(id, authed.userId);
   if (!canReadTask) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const comments = await prisma.comment.findMany({
@@ -25,7 +26,7 @@ export async function GET(
     orderBy: { createdAt: "asc" },
   });
 
-  return Response.json(comments);
+  return ok(comments);
 }
 
 // POST /api/tasks/[id]/comments — add a comment to a task
@@ -42,7 +43,7 @@ export async function POST(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const parsed = await parseJsonBody(request);
@@ -50,7 +51,7 @@ export async function POST(
   const { body: commentBody } = parsed.body as { body: string };
 
   if (!commentBody?.trim()) {
-    return Response.json({ error: "body is required" }, { status: 400 });
+    return badRequest("body is required");
   }
 
   const comment = await prisma.comment.create({
@@ -58,5 +59,5 @@ export async function POST(
     include: { author: { select: { id: true, name: true, avatarUrl: true } } },
   });
 
-  return Response.json(comment, { status: 201 });
+  return created(comment);
 }

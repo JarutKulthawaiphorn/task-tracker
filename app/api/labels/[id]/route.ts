@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, notFound } from "@/lib/api/responses";
 
 // PATCH /api/labels/[id] — update a label's name or color
 export async function PATCH(
@@ -17,7 +18,7 @@ export async function PATCH(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!label) {
-    return Response.json({ error: "Label not found" }, { status: 404 });
+    return notFound("Label not found");
   }
 
   const parsed = await parseJsonBody(request);
@@ -32,7 +33,7 @@ export async function PATCH(
     },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }
 
 // DELETE /api/labels/[id] — delete a label
@@ -49,10 +50,10 @@ export async function DELETE(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!label) {
-    return Response.json({ error: "Label not found" }, { status: 404 });
+    return notFound("Label not found");
   }
 
   await prisma.label.delete({ where: { id } });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

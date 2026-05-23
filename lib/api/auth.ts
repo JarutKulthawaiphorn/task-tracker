@@ -1,5 +1,6 @@
 import "server-only";
 import { auth } from "@/lib/auth";
+import { unauthorized } from "@/lib/api/responses";
 
 export type ApiAuthResult =
   | { ok: true; userId: string }
@@ -13,7 +14,7 @@ export async function requireApiAuth(): Promise<ApiAuthResult> {
   if (!session?.user?.id) {
     return {
       ok: false,
-      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+      response: unauthorized(),
     };
   }
   return { ok: true, userId: session.user.id };

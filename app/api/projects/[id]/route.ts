@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, badRequest, notFound } from "@/lib/api/responses";
 
 // GET /api/projects/[id] — get a single project with its tasks and labels
 export async function GET(
@@ -31,10 +32,10 @@ export async function GET(
   });
 
   if (!project) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
-  return Response.json(project);
+  return ok(project);
 }
 
 // PATCH /api/projects/[id] — update a project (owner only)
@@ -51,7 +52,7 @@ export async function PATCH(
     where: { id, ownerId: authed.userId },
   });
   if (!project) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
   const parsed = await parseJsonBody(request);
@@ -64,13 +65,13 @@ export async function PATCH(
 
   // Reject empty-string name (PATCH should not blank a required field).
   if (name !== undefined && !name.trim()) {
-    return Response.json({ error: "name cannot be empty" }, { status: 400 });
+    return badRequest("name cannot be empty");
   }
   if (name !== undefined && name.length > 80) {
-    return Response.json({ error: "name must be 80 characters or fewer" }, { status: 400 });
+    return badRequest("name must be 80 characters or fewer");
   }
   if (description !== undefined && description.length > 1000) {
-    return Response.json({ error: "description must be 1000 characters or fewer" }, { status: 400 });
+    return badRequest("description must be 1000 characters or fewer");
   }
 
   // Only include fields that were actually sent — avoids writing `undefined`
@@ -84,7 +85,7 @@ export async function PATCH(
     },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }
 
 // DELETE /api/projects/[id] — delete a project (owner only)
@@ -101,10 +102,10 @@ export async function DELETE(
     where: { id, ownerId: authed.userId },
   });
   if (!project) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
   await prisma.project.delete({ where: { id } });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

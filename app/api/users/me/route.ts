@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, notFound } from "@/lib/api/responses";
 
 // GET /api/users/me — get the current user's profile
 export async function GET() {
@@ -14,10 +15,10 @@ export async function GET() {
   });
 
   if (!user) {
-    return Response.json({ error: "User not found" }, { status: 404 });
+    return notFound("User not found");
   }
 
-  return Response.json(user);
+  return ok(user);
 }
 
 // PATCH /api/users/me — update the current user's name or avatar
@@ -38,5 +39,5 @@ export async function PATCH(request: NextRequest) {
     select: { id: true, name: true, email: true, avatarUrl: true, createdAt: true },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }

@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { canAccessProject, canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, badRequest, notFound } from "@/lib/api/responses";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
 
 // GET /api/tasks — list tasks with optional query filters
@@ -52,7 +53,7 @@ export async function GET(request: NextRequest) {
     orderBy: [{ position: "asc" }, { createdAt: "desc" }],
   });
 
-  return Response.json(tasks);
+  return ok(tasks);
 }
 
 // POST /api/tasks — create a new task
@@ -75,18 +76,18 @@ export async function POST(request: NextRequest) {
     };
 
   if (!title || !projectId) {
-    return Response.json({ error: "title and projectId are required" }, { status: 400 });
+    return badRequest("title and projectId are required");
   }
 
   const canCreateInProject = await canAccessProject(projectId, authed.userId);
   if (!canCreateInProject) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
   if (parentTaskId) {
     const canUseParent = await canAccessTask(parentTaskId, authed.userId);
     if (!canUseParent) {
-      return Response.json({ error: "Parent task not found" }, { status: 404 });
+      return notFound("Parent task not found");
     }
   }
 
@@ -108,5 +109,5 @@ export async function POST(request: NextRequest) {
     },
   });
 
-  return Response.json(task, { status: 201 });
+  return created(task);
 }

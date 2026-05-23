@@ -1,4 +1,5 @@
 import "server-only";
+import { badRequest } from "@/lib/api/responses";
 
 /**
  * Parses a JSON body from an API Route Handler request.
@@ -28,10 +29,7 @@ export async function parseJsonBody(request: Request): Promise<ParseJsonResult> 
   } catch {
     return {
       ok: false,
-      response: Response.json(
-        { error: "Invalid JSON body" },
-        { status: 400 },
-      ),
+      response: badRequest("Invalid JSON body"),
     };
   }
 }

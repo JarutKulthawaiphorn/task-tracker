@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/api/auth";
+import { noContent, notFound } from "@/lib/api/responses";
 
 // DELETE /api/tasks/[id]/assignees/[userId] — remove an assignee from a task
 export async function DELETE(
@@ -20,12 +21,12 @@ export async function DELETE(
     },
   });
   if (!assignee) {
-    return Response.json({ error: "Assignee not found" }, { status: 404 });
+    return notFound("Assignee not found");
   }
 
   await prisma.taskAssignee.delete({
     where: { taskId_userId: { taskId: id, userId } },
   });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

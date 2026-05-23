@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, forbidden, notFound } from "@/lib/api/responses";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
 
 // GET /api/tasks/[id] — get a single task with full details
@@ -44,10 +45,10 @@ export async function GET(
   });
 
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
-  return Response.json(task);
+  return ok(task);
 }
 
 // PATCH /api/tasks/[id] — update a task's fields
@@ -64,7 +65,7 @@ export async function PATCH(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const parsed = await parseJsonBody(request);
@@ -83,7 +84,7 @@ export async function PATCH(
   if (parentTaskId) {
     const canUseParent = await canAccessTask(parentTaskId, authed.userId);
     if (!canUseParent) {
-      return Response.json({ error: "Parent task not found" }, { status: 404 });
+      return notFound("Parent task not found");
     }
   }
 
@@ -100,7 +101,7 @@ export async function PATCH(
     },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }
 
 // DELETE /api/tasks/[id] — delete a task (creator only)
@@ -117,13 +118,13 @@ export async function DELETE(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
   if (task.creatorId !== authed.userId) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+    return forbidden();
   }
 
   await prisma.task.delete({ where: { id } });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, badRequest, notFound } from "@/lib/api/responses";
 
 // GET /api/tasks/[id]/assignees — list all assignees on a task
 export async function GET(
@@ -16,7 +17,7 @@ export async function GET(
 
   const canReadTask = await canAccessTask(id, authed.userId);
   if (!canReadTask) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const assignees = await prisma.taskAssignee.findMany({
@@ -24,7 +25,7 @@ export async function GET(
     include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
   });
 
-  return Response.json(assignees);
+  return ok(assignees);
 }
 
 // POST /api/tasks/[id]/assignees — add a user as an assignee
@@ -41,7 +42,7 @@ export async function POST(
     where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const parsed = await parseJsonBody(request);
@@ -49,7 +50,7 @@ export async function POST(
   const { userId } = parsed.body as { userId: string };
 
   if (!userId) {
-    return Response.json({ error: "userId is required" }, { status: 400 });
+    return badRequest("userId is required");
   }
 
   const assignee = await prisma.taskAssignee.create({
@@ -57,5 +58,5 @@ export async function POST(
     include: { user: { select: { id: true, name: true, avatarUrl: true } } },
   });
 
-  return Response.json(assignee, { status: 201 });
+  return created(assignee);
 }
