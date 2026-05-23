@@ -1,22 +1,20 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
 
 // GET /api/projects/[id] — get a single project with its tasks and labels
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const project = await prisma.project.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: authed.userId },
     include: {
       owner: { select: { id: true, name: true, email: true, avatarUrl: true } },
       labels: true,
@@ -44,15 +42,13 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const project = await prisma.project.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: authed.userId },
   });
   if (!project) {
     return Response.json({ error: "Project not found" }, { status: 404 });
@@ -96,15 +92,13 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const project = await prisma.project.findFirst({
-    where: { id, ownerId: session.user.id },
+    where: { id, ownerId: authed.userId },
   });
   if (!project) {
     return Response.json({ error: "Project not found" }, { status: 404 });

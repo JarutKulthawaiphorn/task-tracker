@@ -1,22 +1,20 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessProject } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
 
 // GET /api/projects/[id]/labels — list labels for a project
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const canReadProject = await canAccessProject(id, session.user.id);
+  const canReadProject = await canAccessProject(id, authed.userId);
   if (!canReadProject) {
     return Response.json({ error: "Project not found" }, { status: 404 });
   }
@@ -34,14 +32,12 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const canCreateLabel = await canAccessProject(id, session.user.id);
+  const canCreateLabel = await canAccessProject(id, authed.userId);
   if (!canCreateLabel) {
     return Response.json({ error: "Project not found" }, { status: 404 });
   }

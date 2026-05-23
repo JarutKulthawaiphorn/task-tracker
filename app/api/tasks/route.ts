@@ -1,17 +1,15 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessProject, canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
 
 // GET /api/tasks — list tasks with optional query filters
 // Query params: projectId, status, priority, assigneeId
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { searchParams } = request.nextUrl;
   const projectId = searchParams.get("projectId") ?? undefined;
@@ -36,7 +34,7 @@ export async function GET(request: NextRequest) {
 
   const tasks = await prisma.task.findMany({
     where: {
-      project: { ownerId: session.user.id },
+      project: { ownerId: authed.userId },
       ...(projectId && { projectId }),
       ...(status && { status }),
       ...(priority && { priority }),
@@ -59,10 +57,8 @@ export async function GET(request: NextRequest) {
 
 // POST /api/tasks — create a new task
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const parsed = await parseJsonBody(request);
   if (!parsed.ok) return parsed.response;
@@ -82,13 +78,13 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "title and projectId are required" }, { status: 400 });
   }
 
-  const canCreateInProject = await canAccessProject(projectId, session.user.id);
+  const canCreateInProject = await canAccessProject(projectId, authed.userId);
   if (!canCreateInProject) {
     return Response.json({ error: "Project not found" }, { status: 404 });
   }
 
   if (parentTaskId) {
-    const canUseParent = await canAccessTask(parentTaskId, session.user.id);
+    const canUseParent = await canAccessTask(parentTaskId, authed.userId);
     if (!canUseParent) {
       return Response.json({ error: "Parent task not found" }, { status: 404 });
     }
@@ -102,7 +98,7 @@ export async function POST(request: NextRequest) {
       priority: priority ?? "medium",
       dueDate: dueDate ? new Date(dueDate) : undefined,
       projectId,
-      creatorId: session.user.id,
+      creatorId: authed.userId,
       parentTaskId,
       position: position ?? 0,
     },

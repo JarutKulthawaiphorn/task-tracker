@@ -1,16 +1,14 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { requireApiAuth } from "@/lib/api/auth";
 
 // DELETE /api/tasks/[id]/assignees/[userId] — remove an assignee from a task
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string; userId: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id, userId } = await params;
 
@@ -18,7 +16,7 @@ export async function DELETE(
     where: {
       taskId: id,
       userId,
-      task: { project: { ownerId: session.user.id } },
+      task: { project: { ownerId: authed.userId } },
     },
   });
   if (!assignee) {

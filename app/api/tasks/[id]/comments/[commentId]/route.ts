@@ -1,27 +1,25 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { parseJsonBody } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
 
 // PATCH /api/tasks/[id]/comments/[commentId] — edit a comment (author only)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id, commentId } = await params;
 
   const comment = await prisma.comment.findFirst({
-    where: { id: commentId, taskId: id, task: { project: { ownerId: session.user.id } } },
+    where: { id: commentId, taskId: id, task: { project: { ownerId: authed.userId } } },
   });
   if (!comment) {
     return Response.json({ error: "Comment not found" }, { status: 404 });
   }
-  if (comment.authorId !== session.user.id) {
+  if (comment.authorId !== authed.userId) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
@@ -47,20 +45,18 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id, commentId } = await params;
 
   const comment = await prisma.comment.findFirst({
-    where: { id: commentId, taskId: id, task: { project: { ownerId: session.user.id } } },
+    where: { id: commentId, taskId: id, task: { project: { ownerId: authed.userId } } },
   });
   if (!comment) {
     return Response.json({ error: "Comment not found" }, { status: 404 });
   }
-  if (comment.authorId !== session.user.id) {
+  if (comment.authorId !== authed.userId) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 

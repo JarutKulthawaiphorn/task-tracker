@@ -1,8 +1,8 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
 
 // GET /api/tasks/[id] — get a single task with full details
@@ -10,15 +10,13 @@ export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
     include: {
       project: { select: { id: true, name: true, color: true } },
       creator: { select: { id: true, name: true, avatarUrl: true } },
@@ -57,15 +55,13 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
     return Response.json({ error: "Task not found" }, { status: 404 });
@@ -85,7 +81,7 @@ export async function PATCH(
     };
 
   if (parentTaskId) {
-    const canUseParent = await canAccessTask(parentTaskId, session.user.id);
+    const canUseParent = await canAccessTask(parentTaskId, authed.userId);
     if (!canUseParent) {
       return Response.json({ error: "Parent task not found" }, { status: 404 });
     }
@@ -112,20 +108,18 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
     return Response.json({ error: "Task not found" }, { status: 404 });
   }
-  if (task.creatorId !== session.user.id) {
+  if (task.creatorId !== authed.userId) {
     return Response.json({ error: "Forbidden" }, { status: 403 });
   }
 
