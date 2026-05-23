@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
+import { canAccessProject } from "@/lib/queries";
 import { parseJsonBody } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
 import { ok, noContent, badRequest, notFound } from "@/lib/api/responses";
@@ -48,10 +49,8 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const project = await prisma.project.findFirst({
-    where: { id, ownerId: authed.userId },
-  });
-  if (!project) {
+  const canEditProject = await canAccessProject(id, authed.userId);
+  if (!canEditProject) {
     return notFound("Project not found");
   }
 
@@ -98,10 +97,8 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const project = await prisma.project.findFirst({
-    where: { id, ownerId: authed.userId },
-  });
-  if (!project) {
+  const canDeleteProject = await canAccessProject(id, authed.userId);
+  if (!canDeleteProject) {
     return notFound("Project not found");
   }
 

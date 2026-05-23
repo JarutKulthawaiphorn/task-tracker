@@ -61,10 +61,8 @@ export async function PATCH(
 
   const { id } = await params;
 
-  const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: authed.userId } },
-  });
-  if (!task) {
+  const canEditTask = await canAccessTask(id, authed.userId);
+  if (!canEditTask) {
     return notFound("Task not found");
   }
 

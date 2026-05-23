@@ -39,10 +39,8 @@ export async function POST(
 
   const { id } = await params;
 
-  const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: authed.userId } },
-  });
-  if (!task) {
+  const canCommentOnTask = await canAccessTask(id, authed.userId);
+  if (!canCommentOnTask) {
     return notFound("Task not found");
   }
 
