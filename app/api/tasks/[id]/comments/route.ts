@@ -1,9 +1,14 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
 import { ok, created, badRequest, notFound } from "@/lib/api/responses";
+
+const createCommentSchema = z.object({
+  body: z.string(),
+});
 
 // GET /api/tasks/[id]/comments — list all comments on a task
 export async function GET(
@@ -44,11 +49,12 @@ export async function POST(
     return notFound("Task not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, createCommentSchema);
   if (!parsed.ok) return parsed.response;
-  const { body: commentBody } = parsed.body as { body: string };
+  const { body: commentBody } = parsed.data;
 
-  if (!commentBody?.trim()) {
+  // Reject empty/whitespace-only bodies — Zod string allows "" by default.
+  if (!commentBody.trim()) {
     return badRequest("body is required");
   }
 

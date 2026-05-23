@@ -1,8 +1,15 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
-import { ok, created, badRequest } from "@/lib/api/responses";
+import { ok, created } from "@/lib/api/responses";
+
+const createProjectSchema = z.object({
+  name: z.string().min(1, "name is required"),
+  description: z.string().optional(),
+  color: z.string().optional(),
+});
 
 // GET /api/projects — list all projects owned by the current user
 export async function GET() {
@@ -28,17 +35,9 @@ export async function POST(request: NextRequest) {
   const authed = await requireApiAuth();
   if (!authed.ok) return authed.response;
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, createProjectSchema);
   if (!parsed.ok) return parsed.response;
-  const { name, description, color } = parsed.body as {
-    name: string;
-    description?: string;
-    color?: string;
-  };
-
-  if (!name) {
-    return badRequest("name is required");
-  }
+  const { name, description, color } = parsed.data;
 
   const project = await prisma.project.create({
     data: {

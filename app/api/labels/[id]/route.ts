@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
 import { ok, noContent, notFound } from "@/lib/api/responses";
+
+const updateLabelSchema = z.object({
+  name: z.string().optional(),
+  color: z.string().optional(),
+});
 
 // PATCH /api/labels/[id] — update a label's name or color
 export async function PATCH(
@@ -21,9 +27,9 @@ export async function PATCH(
     return notFound("Label not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, updateLabelSchema);
   if (!parsed.ok) return parsed.response;
-  const { name, color } = parsed.body as { name?: string; color?: string };
+  const { name, color } = parsed.data;
 
   const updated = await prisma.label.update({
     where: { id },

@@ -1,9 +1,25 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessProject } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
-import { ok, noContent, badRequest, notFound } from "@/lib/api/responses";
+import { ok, noContent, notFound } from "@/lib/api/responses";
+
+// PATCH allows partial updates. The name check uses `.trim().length >= 1` to
+// reject blank/whitespace-only names — PATCH should not blank a required field.
+const updateProjectSchema = z.object({
+  name: z
+    .string()
+    .max(80, "name must be 80 characters or fewer")
+    .refine((s) => s.trim().length > 0, { message: "name cannot be empty" })
+    .optional(),
+  description: z
+    .string()
+    .max(1000, "description must be 1000 characters or fewer")
+    .optional(),
+  color: z.string().optional(),
+});
 
 // GET /api/projects/[id] — get a single project with its tasks and labels
 export async function GET(
@@ -54,24 +70,9 @@ export async function PATCH(
     return notFound("Project not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, updateProjectSchema);
   if (!parsed.ok) return parsed.response;
-  const { name, description, color } = parsed.body as {
-    name?: string;
-    description?: string;
-    color?: string;
-  };
-
-  // Reject empty-string name (PATCH should not blank a required field).
-  if (name !== undefined && !name.trim()) {
-    return badRequest("name cannot be empty");
-  }
-  if (name !== undefined && name.length > 80) {
-    return badRequest("name must be 80 characters or fewer");
-  }
-  if (description !== undefined && description.length > 1000) {
-    return badRequest("description must be 1000 characters or fewer");
-  }
+  const { name, description, color } = parsed.data;
 
   // Only include fields that were actually sent — avoids writing `undefined`
   // and prevents callers from blanking fields by omission.

@@ -1,10 +1,22 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessProject, canAccessTask } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
-import { ok, created, badRequest, notFound } from "@/lib/api/responses";
+import { ok, created, notFound } from "@/lib/api/responses";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
+
+const createTaskSchema = z.object({
+  title: z.string().min(1, "title is required"),
+  description: z.string().optional(),
+  status: z.enum(["todo", "in_progress", "done", "archived"]).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  dueDate: z.string().optional(),
+  projectId: z.string().min(1, "projectId is required"),
+  parentTaskId: z.string().optional(),
+  position: z.number().optional(),
+});
 
 // GET /api/tasks — list tasks with optional query filters
 // Query params: projectId, status, priority, assigneeId
@@ -61,23 +73,10 @@ export async function POST(request: NextRequest) {
   const authed = await requireApiAuth();
   if (!authed.ok) return authed.response;
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, createTaskSchema);
   if (!parsed.ok) return parsed.response;
   const { title, description, status, priority, dueDate, projectId, parentTaskId, position } =
-    parsed.body as {
-      title: string;
-      description?: string;
-      status?: TaskStatus;
-      priority?: TaskPriority;
-      dueDate?: string;
-      projectId: string;
-      parentTaskId?: string;
-      position?: number;
-    };
-
-  if (!title || !projectId) {
-    return badRequest("title and projectId are required");
-  }
+    parsed.data;
 
   const canCreateInProject = await canAccessProject(projectId, authed.userId);
   if (!canCreateInProject) {
@@ -95,8 +94,8 @@ export async function POST(request: NextRequest) {
     data: {
       title,
       description,
-      status: status ?? "todo",
-      priority: priority ?? "medium",
+      status: (status ?? "todo") as TaskStatus,
+      priority: (priority ?? "medium") as TaskPriority,
       dueDate: dueDate ? new Date(dueDate) : undefined,
       projectId,
       creatorId: authed.userId,

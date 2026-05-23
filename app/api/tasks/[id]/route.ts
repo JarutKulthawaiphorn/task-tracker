@@ -1,10 +1,23 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
 import { ok, noContent, forbidden, notFound } from "@/lib/api/responses";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
+
+// PATCH allows partial updates. dueDate and parentTaskId are nullable so
+// callers can clear them; everything else is omittable but not nullable.
+const updateTaskSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  status: z.enum(["todo", "in_progress", "done", "archived"]).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  dueDate: z.string().nullable().optional(),
+  position: z.number().optional(),
+  parentTaskId: z.string().nullable().optional(),
+});
 
 // GET /api/tasks/[id] — get a single task with full details
 export async function GET(
@@ -66,18 +79,10 @@ export async function PATCH(
     return notFound("Task not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, updateTaskSchema);
   if (!parsed.ok) return parsed.response;
   const { title, description, status, priority, dueDate, position, parentTaskId } =
-    parsed.body as {
-      title?: string;
-      description?: string;
-      status?: TaskStatus;
-      priority?: TaskPriority;
-      dueDate?: string | null;
-      position?: number;
-      parentTaskId?: string | null;
-    };
+    parsed.data;
 
   if (parentTaskId) {
     const canUseParent = await canAccessTask(parentTaskId, authed.userId);
@@ -91,8 +96,8 @@ export async function PATCH(
     data: {
       ...(title !== undefined && { title }),
       ...(description !== undefined && { description }),
-      ...(status !== undefined && { status }),
-      ...(priority !== undefined && { priority }),
+      ...(status !== undefined && { status: status as TaskStatus }),
+      ...(priority !== undefined && { priority: priority as TaskPriority }),
       ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
       ...(position !== undefined && { position }),
       ...(parentTaskId !== undefined && { parentTaskId }),

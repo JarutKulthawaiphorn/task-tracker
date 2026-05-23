@@ -1,9 +1,15 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
-import { ok, created, noContent, badRequest, notFound } from "@/lib/api/responses";
+import { ok, created, noContent, notFound } from "@/lib/api/responses";
+
+// Both POST (attach) and DELETE (detach) require a labelId in the body.
+const taskLabelSchema = z.object({
+  labelId: z.string().min(1, "labelId is required"),
+});
 
 // GET /api/tasks/[id]/labels — list labels on a task
 export async function GET(
@@ -45,13 +51,9 @@ export async function POST(
     return notFound("Task not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, taskLabelSchema);
   if (!parsed.ok) return parsed.response;
-  const { labelId } = parsed.body as { labelId: string };
-
-  if (!labelId) {
-    return badRequest("labelId is required");
-  }
+  const { labelId } = parsed.data;
 
   const label = await prisma.label.findFirst({
     where: { id: labelId, projectId: task.projectId },
@@ -79,13 +81,9 @@ export async function DELETE(
 
   const { id } = await params;
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, taskLabelSchema);
   if (!parsed.ok) return parsed.response;
-  const { labelId } = parsed.body as { labelId: string };
-
-  if (!labelId) {
-    return badRequest("labelId is required");
-  }
+  const { labelId } = parsed.data;
 
   const taskLabel = await prisma.taskLabel.findFirst({
     where: {

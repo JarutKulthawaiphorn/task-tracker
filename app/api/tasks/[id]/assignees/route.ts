@@ -1,9 +1,14 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
-import { ok, created, badRequest, notFound } from "@/lib/api/responses";
+import { ok, created, notFound } from "@/lib/api/responses";
+
+const addAssigneeSchema = z.object({
+  userId: z.string().min(1, "userId is required"),
+});
 
 // GET /api/tasks/[id]/assignees — list all assignees on a task
 export async function GET(
@@ -43,13 +48,9 @@ export async function POST(
     return notFound("Task not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, addAssigneeSchema);
   if (!parsed.ok) return parsed.response;
-  const { userId } = parsed.body as { userId: string };
-
-  if (!userId) {
-    return badRequest("userId is required");
-  }
+  const { userId } = parsed.data;
 
   const assignee = await prisma.taskAssignee.create({
     data: { taskId: id, userId },

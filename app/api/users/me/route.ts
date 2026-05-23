@@ -1,8 +1,14 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
 import { ok, notFound } from "@/lib/api/responses";
+
+const updateProfileSchema = z.object({
+  name: z.string().optional(),
+  avatarUrl: z.string().optional(),
+});
 
 // GET /api/users/me — get the current user's profile
 export async function GET() {
@@ -26,9 +32,9 @@ export async function PATCH(request: NextRequest) {
   const authed = await requireApiAuth();
   if (!authed.ok) return authed.response;
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, updateProfileSchema);
   if (!parsed.ok) return parsed.response;
-  const { name, avatarUrl } = parsed.body as { name?: string; avatarUrl?: string };
+  const { name, avatarUrl } = parsed.data;
 
   const updated = await prisma.user.update({
     where: { id: authed.userId },

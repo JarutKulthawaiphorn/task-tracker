@@ -1,8 +1,13 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
 import { ok, noContent, badRequest, forbidden, notFound } from "@/lib/api/responses";
+
+const updateCommentSchema = z.object({
+  body: z.string(),
+});
 
 // PATCH /api/tasks/[id]/comments/[commentId] — edit a comment (author only)
 export async function PATCH(
@@ -24,11 +29,12 @@ export async function PATCH(
     return forbidden();
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, updateCommentSchema);
   if (!parsed.ok) return parsed.response;
-  const { body: newBody } = parsed.body as { body: string };
+  const { body: newBody } = parsed.data;
 
-  if (!newBody?.trim()) {
+  // Reject empty/whitespace-only bodies — Zod string allows "" by default.
+  if (!newBody.trim()) {
     return badRequest("body is required");
   }
 

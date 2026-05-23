@@ -1,9 +1,15 @@
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessProject } from "@/lib/queries";
-import { parseJsonBody } from "@/lib/api/parse-body";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
 import { requireApiAuth } from "@/lib/api/auth";
-import { ok, created, badRequest, notFound } from "@/lib/api/responses";
+import { ok, created, notFound } from "@/lib/api/responses";
+
+const createLabelSchema = z.object({
+  name: z.string().min(1, "name is required"),
+  color: z.string().min(1, "color is required"),
+});
 
 // GET /api/projects/[id]/labels — list labels for a project
 export async function GET(
@@ -43,13 +49,9 @@ export async function POST(
     return notFound("Project not found");
   }
 
-  const parsed = await parseJsonBody(request);
+  const parsed = await parseBodyWithSchema(request, createLabelSchema);
   if (!parsed.ok) return parsed.response;
-  const { name, color } = parsed.body as { name: string; color: string };
-
-  if (!name || !color) {
-    return badRequest("name and color are required");
-  }
+  const { name, color } = parsed.data;
 
   const label = await prisma.label.create({
     data: { name, color, projectId: id },
