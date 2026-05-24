@@ -1,4 +1,5 @@
 import 'server-only';
+import { logger } from '@/lib/logger';
 
 export interface SendEmailOptions {
   to: string;
@@ -31,7 +32,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<SendEmailRes
 async function sendViaConsole(options: SendEmailOptions): Promise<SendEmailResult> {
   const from = options.from ?? process.env.EMAIL_FROM ?? DEFAULT_FROM_CONSOLE;
 
-  console.log(
+  logger.info(
     [
       '[email:console] dev stub - email not actually sent',
       `from: ${from}`,

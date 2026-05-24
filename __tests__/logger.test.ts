@@ -37,14 +37,12 @@ describe('logger', () => {
   })
 
   describe('outside test env', () => {
-    const original = process.env.NODE_ENV
-
     beforeEach(() => {
-      process.env.NODE_ENV = 'production'
+      vi.stubEnv('NODE_ENV', 'production')
     })
 
     afterEach(() => {
-      process.env.NODE_ENV = original
+      vi.unstubAllEnvs()
     })
 
     it('logger.error emits to console.error with level prefix and message', () => {

@@ -6,6 +6,7 @@ import { auth, signOut } from '@/lib/auth';
 import { deleteUserAccount } from '@/lib/account/delete-account';
 import { setPassword, changePassword } from '@/lib/set-password';
 import prisma from '@/lib/prisma';
+import { logger } from '@/lib/logger';
 
 export interface PasswordFormState {
   error: string;
@@ -70,7 +71,7 @@ export async function updateProfileAction(
       data: { name, avatarUrl },
     });
   } catch (error) {
-    console.error(`[profile] update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[profile] update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update your profile.', success: '' };
   }
 
@@ -98,7 +99,7 @@ export async function updateNotificationSettingsAction(
       data: { emailTaskDueSoon },
     });
   } catch (error) {
-    console.error(`[profile] notification update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[profile] notification update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update notification settings.', success: '' };
   }
 
@@ -121,7 +122,7 @@ export async function deleteAccountAction(
   try {
     await deleteUserAccount(session.user.id);
   } catch (error) {
-    console.error(`[profile] account delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[profile] account delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not delete your account. Please try again.', success: '' };
   }
 

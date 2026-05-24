@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { canAccessProject, getTaskDetail } from '@/lib/queries';
+import { logger } from '@/lib/logger';
 import type { Comment, TaskDetail, TaskPriority, TaskStatus } from '@/types';
 
 const TASK_STATUSES = new Set<TaskStatus>(['todo', 'in_progress', 'done', 'archived']);
@@ -123,7 +124,7 @@ export async function createTaskAction(
       select: { id: true },
     });
   } catch (error) {
-    console.error(`[tasks] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not create the task. Please try again.', success: '' };
   }
 
@@ -165,7 +166,7 @@ export async function updateTaskStatusAction(taskId: string, status: TaskStatus)
 
     if (!result.found) return { error: 'Task not found.' };
   } catch (error) {
-    console.error(`[tasks] status update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] status update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the task status.' };
   }
 
@@ -207,7 +208,7 @@ export async function updateTaskPriorityAction(taskId: string, priority: TaskPri
 
     if (!result.found) return { error: 'Task not found.' };
   } catch (error) {
-    console.error(`[tasks] priority update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] priority update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the task priority.' };
   }
 
@@ -254,7 +255,7 @@ export async function updateTaskDueDateAction(taskId: string, dueDateValue: stri
 
     if (!result.found) return { error: 'Task not found.' };
   } catch (error) {
-    console.error(`[tasks] due date update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] due date update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the due date.' };
   }
 
@@ -318,7 +319,7 @@ export async function deleteTasksAction(
       }
     });
   } catch (error) {
-    console.error(`[tasks] delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not delete the selected tasks.', success: '' };
   }
 
@@ -360,7 +361,7 @@ export async function updateTaskDescriptionAction(
       return { error: 'Task not found.', success: '' };
     }
   } catch (error) {
-    console.error(`[tasks] description update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] description update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not save the description.', success: '' };
   }
 
@@ -436,7 +437,7 @@ export async function addTaskCommentAction(
       },
     };
   } catch (error) {
-    console.error(`[tasks] comment create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] comment create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not add the comment.', comment: null };
   }
 }

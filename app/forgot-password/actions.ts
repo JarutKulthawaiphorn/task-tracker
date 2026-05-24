@@ -2,6 +2,7 @@
 
 import { sendPasswordResetEmail } from '@/lib/email/password-reset';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 export interface ForgotPasswordFormState {
   error: string;
@@ -40,12 +41,12 @@ export async function requestPasswordResetAction(
 
     const result = await sendPasswordResetEmail(email);
     if (!result.ok) {
-      console.error(`[forgot-password] reset email failed: ${result.error}`);
+      logger.error(`[forgot-password] reset email failed: ${result.error}`);
     }
 
     return { error: '', success: GENERIC_SUCCESS };
   } catch (error) {
-    console.error(
+    logger.error(
       `[forgot-password] unexpected request failure: ${error instanceof Error ? error.message : 'unknown error'}`,
     );
     return { error: 'Something went wrong. Please try again.', success: '' };

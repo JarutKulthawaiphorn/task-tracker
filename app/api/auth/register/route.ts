@@ -4,6 +4,7 @@ import { sendVerificationEmail } from '@/lib/email/verification';
 import { registerUser } from '@/lib/register-user';
 import { parseBodyWithSchema } from '@/lib/api/parse-body';
 import { created, serviceUnavailable, errorResponse } from '@/lib/api/responses';
+import { logger } from '@/lib/logger';
 
 // registerUser performs its own field-level validation (required, format,
 // length), so the schema here only narrows the shape to optional strings —
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
 
   const emailResult = await sendVerificationEmail(result.user.id, result.user.email, result.user.name);
   if (!emailResult.ok) {
-    console.error(`[api/auth/register] verification email failed: ${emailResult.error}`);
+    logger.error(`[api/auth/register] verification email failed: ${emailResult.error}`);
     return serviceUnavailable('Account created, but we could not send the verification email. Please use resend.');
   }
 

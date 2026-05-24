@@ -3,6 +3,7 @@
 import prisma from '@/lib/prisma';
 import { sendVerificationEmail } from '@/lib/email/verification';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 export interface ResendVerificationFormState {
   error: string;
@@ -48,13 +49,13 @@ export async function resendVerificationAction(
     if (user && !user.emailVerified && user.passwordHash) {
       const result = await sendVerificationEmail(user.id, user.email, user.name);
       if (!result.ok) {
-        console.error(`[verify-email] resend failed: ${result.error}`);
+        logger.error(`[verify-email] resend failed: ${result.error}`);
       }
     }
 
     return { error: '', success: GENERIC_SUCCESS };
   } catch (error) {
-    console.error(
+    logger.error(
       `[verify-email] unexpected resend failure: ${error instanceof Error ? error.message : 'unknown error'}`,
     );
     return { error: 'Something went wrong. Please try again.', success: '' };

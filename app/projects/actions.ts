@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
+import { logger } from '@/lib/logger';
 
 export interface CreateProjectFormState {
   error: string;
@@ -58,7 +59,7 @@ export async function createProjectAction(
     });
     projectId = project.id;
   } catch (error) {
-    console.error(`[projects] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[projects] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not create the project. Please try again.' };
   }
 

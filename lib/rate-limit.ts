@@ -3,6 +3,7 @@ import 'server-only';
 import { Ratelimit } from '@upstash/ratelimit';
 import { Redis } from '@upstash/redis';
 import { headers } from 'next/headers';
+import { logger } from '@/lib/logger';
 
 // ─── Named limiters ──────────────────────────────────────────────────────────
 //
@@ -99,7 +100,7 @@ export async function checkRateLimit(
   const limiter = getLimiter(name);
   if (!limiter) {
     if (!hasUpstashConfig) {
-      console.warn(`[rate-limit] ${name} skipped — Upstash env not configured.`);
+      logger.warn(`[rate-limit] ${name} skipped — Upstash env not configured.`);
     }
     return { ok: true, retryAfterSeconds: 0 };
   }
@@ -112,7 +113,7 @@ export async function checkRateLimit(
     const retryAfterSeconds = Math.max(0, Math.ceil((result.reset - Date.now()) / 1000));
     return { ok: false, retryAfterSeconds };
   } catch (error) {
-    console.warn(
+    logger.warn(
       `[rate-limit] ${name} check failed (failing open): ${
         error instanceof Error ? error.message : 'unknown error'
       }`,

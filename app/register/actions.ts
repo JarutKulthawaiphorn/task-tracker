@@ -5,6 +5,7 @@ import { sendVerificationEmail } from '@/lib/email/verification';
 import { registerUser } from '@/lib/register-user';
 import { validatePassword } from '@/lib/validate-password';
 import { checkRateLimit, formatRetryAfter, getClientIp } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 export interface RegisterFormState {
   error: string;
@@ -50,7 +51,7 @@ export async function registerAction(
 
   const emailResult = await sendVerificationEmail(result.user.id, result.user.email, result.user.name);
   if (!emailResult.ok) {
-    console.error(`[register] verification email failed: ${emailResult.error}`);
+    logger.error(`[register] verification email failed: ${emailResult.error}`);
     return { error: 'Account created, but we could not send the verification email. Please use resend.' };
   }
 
