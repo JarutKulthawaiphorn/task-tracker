@@ -1,6 +1,60 @@
 # Task Tracker
 
-A Next.js 16 task tracker using Prisma, PostgreSQL, and NextAuth.
+A full-stack task tracker built with Next.js 16, React 19, Prisma 7, PostgreSQL, and NextAuth v5. It organizes work into projects, tasks, subtasks, comments, and labels, with email-based account flows and a daily "due soon" reminder job.
+
+## Overview
+
+Task Tracker is a multi-user productivity app where each user signs in, owns projects, and collaborates on tasks. Every task lives inside a project and can have a status, priority, due date, assignees, labels, subtasks, comments, and an activity log. The app ships with credential and (optional) Google OAuth login, email verification, password reset, rate limiting, and a Vercel cron that emails reminders for tasks coming due.
+
+## Features
+
+- **Authentication** — Credentials + optional Google OAuth via NextAuth v5, with email verification, password reset, and per-user profile settings.
+- **Projects** — Create, rename, recolor, archive, and delete projects you own.
+- **Tasks** — Title, description, status (`todo`, `in_progress`, `done`, `archived`), priority (`low`, `medium`, `high`, `urgent`), and due date. Drag-orderable via a `position` field.
+- **Subtasks** — Self-referential parent/child task relationship for breaking work down.
+- **Assignees** — Many-to-many assignment of users to tasks within a project.
+- **Labels** — Per-project labels with colors, attached to tasks many-to-many.
+- **Comments** — Threaded discussion on each task, with edit timestamps.
+- **Activity log** — Append-only history of task changes with JSON metadata.
+- **Views** — Dashboard, Projects, Project Board (Kanban), My Tasks, Inbox, and Search.
+- **Email notifications** — Daily Vercel cron at 01:00 UTC calls `/api/notifications/task-due-soon` and emails users about upcoming due tasks (Resend in production, console stub in dev). De-duplicated via `TaskDueSoonEmail`.
+- **Rate limiting** — Upstash Redis-backed rate limits on sensitive endpoints (auth, password reset, email resend).
+- **Validation** — All API bodies validated with Zod schemas.
+- **Tested** — Vitest unit/integration tests plus Playwright E2E.
+
+## Tech Stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 16 (App Router) + React 19 |
+| Language | TypeScript 5 |
+| Styling | Tailwind CSS 4 |
+| Database | PostgreSQL (Neon in prod, Docker locally) |
+| ORM | Prisma 7 |
+| Auth | NextAuth v5 (`@auth/prisma-adapter`), bcryptjs |
+| Rate limiting | `@upstash/ratelimit` + `@upstash/redis` |
+| Email | Resend (prod) / console (dev) |
+| Validation | Zod 4 |
+| Tests | Vitest + Testing Library + Playwright |
+| Hosting | Vercel (cron scheduled in `vercel.json`) |
+
+## Project Structure
+
+```
+app/                    # Next.js App Router pages + API routes
+  api/                  # REST endpoints (tasks, projects, labels, auth, cron)
+  dashboard/            # Authenticated landing page
+  projects/             # Project list + create/edit
+  project-board/        # Kanban-style board view
+  my-tasks/             # Tasks assigned to the current user
+  inbox/                # Recent activity / mentions
+  search/               # Cross-project search
+  login/ register/ ...  # Auth flows
+lib/                    # Shared server code (auth, db, email, rate-limit, logger, Zod schemas)
+prisma/                 # schema.prisma + migrations
+__tests__/              # Vitest tests
+e2e/                    # Playwright tests
+```
 
 ## Local Setup
 
