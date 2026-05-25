@@ -1,10 +1,10 @@
-# Task Tracker
+# Taskr
 
 A full-stack task tracker built with Next.js 16, React 19, Prisma 7, PostgreSQL, and NextAuth v5. It organizes work into projects, tasks, subtasks, comments, and labels, with email-based account flows and a daily "due soon" reminder job.
 
 ## Overview
 
-Task Tracker is a multi-user productivity app where each user signs in, owns projects, and collaborates on tasks. Every task lives inside a project and can have a status, priority, due date, assignees, labels, subtasks, comments, and an activity log. The app ships with credential and (optional) Google OAuth login, email verification, password reset, rate limiting, and a Vercel cron that emails reminders for tasks coming due.
+Taskr is a multi-user productivity app where each user signs in, owns projects, and collaborates on tasks. Every task lives inside a project and can have a status, priority, due date, assignees, labels, subtasks, comments, and an activity log. The app ships with credential and (optional) Google OAuth login, email verification, password reset, rate limiting, and a Vercel cron that emails reminders for tasks coming due.
 
 ## Features
 
