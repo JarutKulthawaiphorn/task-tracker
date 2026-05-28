@@ -3,6 +3,8 @@
 import prisma from '@/lib/prisma';
 import { isEmailVerificationRequired } from '@/lib/auth-policy';
 import { sendVerificationEmail } from '@/lib/email/verification';
+import { checkRateLimit } from '@/lib/rate-limit';
+import { logger } from '@/lib/logger';
 
 export interface ResendVerificationFormState {
   error: string;
@@ -33,6 +35,17 @@ export async function resendVerificationAction(
       return { error: 'Enter a valid email address.', success: '' };
     }
 
+    // Rate-limit per email address (not per IP) so an attacker can't flood
+    // a victim's inbox by rotating proxies. 3 sends per hour per email.
+    // Still returns the generic success message on rate-limit so the caller
+    // cannot tell whether the email is valid — preserves the existing
+    // enumeration protection.
+    const emailKey = email.toLowerCase();
+    const limit = await checkRateLimit('resendVerification', `email:${emailKey}`);
+    if (!limit.ok) {
+      return { error: '', success: GENERIC_SUCCESS };
+    }
+
     const user = await prisma.user.findUnique({
       where: { email },
       select: { id: true, email: true, name: true, emailVerified: true, passwordHash: true },
@@ -41,13 +54,13 @@ export async function resendVerificationAction(
     if (user && !user.emailVerified && user.passwordHash) {
       const result = await sendVerificationEmail(user.id, user.email, user.name);
       if (!result.ok) {
-        console.error(`[verify-email] resend failed: ${result.error}`);
+        logger.error(`[verify-email] resend failed: ${result.error}`);
       }
     }
 
     return { error: '', success: GENERIC_SUCCESS };
   } catch (error) {
-    console.error(
+    logger.error(
       `[verify-email] unexpected resend failure: ${error instanceof Error ? error.message : 'unknown error'}`,
     );
     return { error: 'Something went wrong. Please try again.', success: '' };

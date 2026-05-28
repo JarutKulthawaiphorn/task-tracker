@@ -2,8 +2,8 @@
 
 import { AuthError } from 'next-auth';
 import { CredentialsSignin } from 'next-auth';
-import { redirect } from 'next/navigation';
 import { signIn } from '@/lib/auth';
+import { checkRateLimit, formatRetryAfter, getClientIp } from '@/lib/rate-limit';
 
 export interface LoginFormState {
   error: string;
@@ -21,7 +21,14 @@ export async function loginAction(
     return { error: 'Email and password are required.' };
   }
 
-  let redirectToResendVerification = false;
+  // Rate-limit by IP to slow credential stuffing. The bucket allows 5
+  // attempts per 15 minutes — generous enough for a fumbling user but
+  // hostile to brute force.
+  const ip = await getClientIp();
+  const limit = await checkRateLimit('login', `ip:${ip}`);
+  if (!limit.ok) {
+    return { error: `Too many attempts. Try again in ${formatRetryAfter(limit.retryAfterSeconds)}.` };
+  }
 
   try {
     await signIn('credentials', {
@@ -31,16 +38,14 @@ export async function loginAction(
     });
   } catch (error) {
     if (error instanceof CredentialsSignin && error.code === 'email_not_verified') {
-      redirectToResendVerification = true;
-    } else if (error instanceof AuthError) {
-      return { error: 'Invalid email or password.' };
-    } else {
-      throw error;
+      return { error: 'Please verify your email before signing in.' };
     }
-  }
 
-  if (redirectToResendVerification) {
-    redirect(`/verify-email/resend?email=${encodeURIComponent(email)}`);
+    if (error instanceof AuthError) {
+      return { error: 'Invalid email or password.' };
+    }
+
+    throw error;
   }
 
   return { error: '' };

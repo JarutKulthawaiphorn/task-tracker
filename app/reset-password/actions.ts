@@ -1,6 +1,7 @@
 'use server';
 
 import { consumePasswordResetToken } from '@/lib/email/password-reset';
+import { logger } from '@/lib/logger';
 
 export interface ResetPasswordFormState {
   error: string;
@@ -35,7 +36,7 @@ export async function resetPasswordAction(
 
     return { error: '', success: 'Your password has been reset. You can now sign in.' };
   } catch (error) {
-    console.error(
+    logger.error(
       `[reset-password] unexpected reset failure: ${error instanceof Error ? error.message : 'unknown error'}`,
     );
     return { error: 'Something went wrong. Please try again.', success: '' };

@@ -1,23 +1,28 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, notFound } from "@/lib/api/responses";
+
+const addAssigneeSchema = z.object({
+  userId: z.string().min(1, "userId is required"),
+});
 
 // GET /api/tasks/[id]/assignees — list all assignees on a task
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const canReadTask = await canAccessTask(id, session.user.id);
+  const canReadTask = await canAccessTask(id, authed.userId);
   if (!canReadTask) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
   const assignees = await prisma.taskAssignee.findMany({
@@ -25,7 +30,7 @@ export async function GET(
     include: { user: { select: { id: true, name: true, email: true, avatarUrl: true } } },
   });
 
-  return Response.json(assignees);
+  return ok(assignees);
 }
 
 // POST /api/tasks/[id]/assignees — add a user as an assignee
@@ -33,31 +38,24 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
-  });
-  if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+  const canAssignTask = await canAccessTask(id, authed.userId);
+  if (!canAssignTask) {
+    return notFound("Task not found");
   }
 
-  const body = await request.json();
-  const { userId } = body as { userId: string };
-
-  if (!userId) {
-    return Response.json({ error: "userId is required" }, { status: 400 });
-  }
+  const parsed = await parseBodyWithSchema(request, addAssigneeSchema);
+  if (!parsed.ok) return parsed.response;
+  const { userId } = parsed.data;
 
   const assignee = await prisma.taskAssignee.create({
     data: { taskId: id, userId },
     include: { user: { select: { id: true, name: true, avatarUrl: true } } },
   });
 
-  return Response.json(assignee, { status: 201 });
+  return created(assignee);
 }

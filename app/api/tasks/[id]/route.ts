@@ -1,35 +1,36 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessTask } from "@/lib/queries";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, forbidden, notFound } from "@/lib/api/responses";
 import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
-import { revalidateTaskViews } from "@/lib/task-revalidation";
-import {
-  jsonError,
-  parseOptionalId,
-  parseOptionalPosition,
-  parseOptionalTaskPriority,
-  parseOptionalTaskStatus,
-  parsePatchDueDate,
-  parseTaskDescription,
-  parseTaskTitle,
-  readJsonObject,
-} from "@/lib/task-api-validation";
+
+// PATCH allows partial updates. dueDate and parentTaskId are nullable so
+// callers can clear them; everything else is omittable but not nullable.
+const updateTaskSchema = z.object({
+  title: z.string().optional(),
+  description: z.string().optional(),
+  status: z.enum(["todo", "in_progress", "done", "archived"]).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  dueDate: z.string().nullable().optional(),
+  position: z.number().optional(),
+  parentTaskId: z.string().nullable().optional(),
+});
 
 // GET /api/tasks/[id] — get a single task with full details
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
     include: {
       project: { select: { id: true, name: true, color: true } },
       creator: { select: { id: true, name: true, avatarUrl: true } },
@@ -57,10 +58,10 @@ export async function GET(
   });
 
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
 
-  return Response.json(task);
+  return ok(task);
 }
 
 // PATCH /api/tasks/[id] — update a task's fields
@@ -68,93 +69,42 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
-  });
-  if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+  const canEditTask = await canAccessTask(id, authed.userId);
+  if (!canEditTask) {
+    return notFound("Task not found");
   }
 
-  const bodyResult = await readJsonObject(request);
-  if (!bodyResult.ok) return jsonError(bodyResult.error);
-
-  const body = bodyResult.value;
-
-  const titleResult = parseTaskTitle(body.title, false);
-  if (!titleResult.ok) return jsonError(titleResult.error);
-
-  const descriptionResult = parseTaskDescription(body.description);
-  if (!descriptionResult.ok) return jsonError(descriptionResult.error);
-
-  const statusResult = parseOptionalTaskStatus(body.status);
-  if (!statusResult.ok) return jsonError(statusResult.error);
-
-  const priorityResult = parseOptionalTaskPriority(body.priority);
-  if (!priorityResult.ok) return jsonError(priorityResult.error);
-
-  const dueDateResult = parsePatchDueDate(body.dueDate);
-  if (!dueDateResult.ok) return jsonError(dueDateResult.error);
-
-  const positionResult = parseOptionalPosition(body.position);
-  if (!positionResult.ok) return jsonError(positionResult.error);
-
-  const parentTaskIdResult = parseOptionalId(body.parentTaskId, "parentTaskId", { allowNull: true });
-  if (!parentTaskIdResult.ok) return jsonError(parentTaskIdResult.error);
-
-  const parentTaskId = parentTaskIdResult.value;
+  const parsed = await parseBodyWithSchema(request, updateTaskSchema);
+  if (!parsed.ok) return parsed.response;
+  const { title, description, status, priority, dueDate, position, parentTaskId } =
+    parsed.data;
 
   if (parentTaskId) {
-    if (parentTaskId === id) {
-      return Response.json({ error: "A task cannot be its own parent." }, { status: 400 });
-    }
-
-    const canUseParent = await canAccessTask(parentTaskId, session.user.id);
+    const canUseParent = await canAccessTask(parentTaskId, authed.userId);
     if (!canUseParent) {
-      return Response.json({ error: "Parent task not found" }, { status: 404 });
+      return notFound("Parent task not found");
     }
   }
 
-  const data: {
-    title?: string;
-    description?: string | null;
-    status?: TaskStatus;
-    priority?: TaskPriority;
-    dueDate?: Date | null;
-    position?: number;
-    parentTaskId?: string | null;
-  } = {};
+  const updated = await prisma.task.update({
+    where: { id },
+    data: {
+      ...(title !== undefined && { title }),
+      ...(description !== undefined && { description }),
+      ...(status !== undefined && { status: status as TaskStatus }),
+      ...(priority !== undefined && { priority: priority as TaskPriority }),
+      ...(dueDate !== undefined && { dueDate: dueDate ? new Date(dueDate) : null }),
+      ...(position !== undefined && { position }),
+      ...(parentTaskId !== undefined && { parentTaskId }),
+    },
+  });
 
-  if (titleResult.value !== undefined) data.title = titleResult.value;
-  if (descriptionResult.value !== undefined) data.description = descriptionResult.value;
-  if (statusResult.value !== undefined) data.status = statusResult.value;
-  if (priorityResult.value !== undefined) data.priority = priorityResult.value;
-  if (dueDateResult.value !== undefined) data.dueDate = dueDateResult.value;
-  if (positionResult.value !== undefined) data.position = positionResult.value;
-  if (parentTaskId !== undefined) data.parentTaskId = parentTaskId;
-
-  if (Object.keys(data).length === 0) {
-    return Response.json({ error: "Provide at least one task field to update." }, { status: 400 });
-  }
-
-  try {
-    const updated = await prisma.task.update({
-      where: { id },
-      data,
-    });
-
-    revalidateTaskViews();
-    return Response.json(updated);
-  } catch (error) {
-    console.error(`[api/tasks] update failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    return Response.json({ error: "Could not update the task." }, { status: 500 });
-  }
+  return ok(updated);
 }
 
 // DELETE /api/tasks/[id] — delete a task (creator only)
@@ -162,30 +112,22 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const task = await prisma.task.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
   });
   if (!task) {
-    return Response.json({ error: "Task not found" }, { status: 404 });
+    return notFound("Task not found");
   }
-  if (task.creatorId !== session.user.id) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  try {
-    await prisma.task.delete({ where: { id } });
-  } catch (error) {
-    console.error(`[api/tasks] delete failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    return Response.json({ error: "Could not delete the task." }, { status: 500 });
+  if (task.creatorId !== authed.userId) {
+    return forbidden();
   }
 
-  revalidateTaskViews();
-  return new Response(null, { status: 204 });
+  await prisma.task.delete({ where: { id } });
+
+  return noContent();
 }

@@ -1,23 +1,29 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessProject } from "@/lib/queries";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, notFound } from "@/lib/api/responses";
+
+const createLabelSchema = z.object({
+  name: z.string().min(1, "name is required"),
+  color: z.string().min(1, "color is required"),
+});
 
 // GET /api/projects/[id]/labels — list labels for a project
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const canReadProject = await canAccessProject(id, session.user.id);
+  const canReadProject = await canAccessProject(id, authed.userId);
   if (!canReadProject) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
   const labels = await prisma.label.findMany({
@@ -25,7 +31,7 @@ export async function GET(
     orderBy: { name: "asc" },
   });
 
-  return Response.json(labels);
+  return ok(labels);
 }
 
 // POST /api/projects/[id]/labels — create a new label for a project
@@ -33,28 +39,23 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
-  const canCreateLabel = await canAccessProject(id, session.user.id);
+  const canCreateLabel = await canAccessProject(id, authed.userId);
   if (!canCreateLabel) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
-  const body = await request.json();
-  const { name, color } = body as { name: string; color: string };
-
-  if (!name || !color) {
-    return Response.json({ error: "name and color are required" }, { status: 400 });
-  }
+  const parsed = await parseBodyWithSchema(request, createLabelSchema);
+  if (!parsed.ok) return parsed.response;
+  const { name, color } = parsed.data;
 
   const label = await prisma.label.create({
     data: { name, color, projectId: id },
   });
 
-  return Response.json(label, { status: 201 });
+  return created(label);
 }

@@ -4,15 +4,10 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { revalidateTaskViews } from '@/lib/task-revalidation';
+import { logger } from '@/lib/logger';
 
 export interface CreateProjectFormState {
   error: string;
-}
-
-export interface DeleteProjectFormState {
-  error: string;
-  success: string;
 }
 
 const PROJECT_COLORS = new Set([
@@ -64,7 +59,7 @@ export async function createProjectAction(
     });
     projectId = project.id;
   } catch (error) {
-    console.error(`[projects] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[projects] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not create the project. Please try again.' };
   }
 
@@ -72,40 +67,4 @@ export async function createProjectAction(
   revalidatePath('/dashboard');
   revalidatePath('/project-board');
   redirect(`/project-board?id=${projectId}`);
-}
-
-export async function deleteProjectAction(
-  _previousState: DeleteProjectFormState,
-  formData: FormData,
-): Promise<DeleteProjectFormState> {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return { error: 'You must be logged in to delete a project.', success: '' };
-  }
-
-  const projectId = String(formData.get('projectId') ?? '').trim();
-  if (!projectId) {
-    return { error: 'Project is missing.', success: '' };
-  }
-
-  const project = await prisma.project.findFirst({
-    where: { id: projectId, ownerId: session.user.id },
-    select: { id: true, name: true },
-  });
-
-  if (!project) {
-    return { error: 'Project not found.', success: '' };
-  }
-
-  try {
-    await prisma.project.delete({ where: { id: project.id } });
-  } catch (error) {
-    console.error(`[projects] delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
-    return { error: 'Could not delete the project. Please try again.', success: '' };
-  }
-
-  revalidateTaskViews();
-  revalidatePath('/inbox');
-
-  return { error: '', success: `"${project.name}" deleted.` };
 }

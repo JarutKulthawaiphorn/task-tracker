@@ -1,28 +1,35 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, notFound } from "@/lib/api/responses";
+
+const updateLabelSchema = z.object({
+  name: z.string().optional(),
+  color: z.string().optional(),
+});
 
 // PATCH /api/labels/[id] — update a label's name or color
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const label = await prisma.label.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
   });
   if (!label) {
-    return Response.json({ error: "Label not found" }, { status: 404 });
+    return notFound("Label not found");
   }
 
-  const body = await request.json();
-  const { name, color } = body as { name?: string; color?: string };
+  const parsed = await parseBodyWithSchema(request, updateLabelSchema);
+  if (!parsed.ok) return parsed.response;
+  const { name, color } = parsed.data;
 
   const updated = await prisma.label.update({
     where: { id },
@@ -32,7 +39,7 @@ export async function PATCH(
     },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }
 
 // DELETE /api/labels/[id] — delete a label
@@ -40,21 +47,19 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id } = await params;
 
   const label = await prisma.label.findFirst({
-    where: { id, project: { ownerId: session.user.id } },
+    where: { id, project: { ownerId: authed.userId } },
   });
   if (!label) {
-    return Response.json({ error: "Label not found" }, { status: 404 });
+    return notFound("Label not found");
   }
 
   await prisma.label.delete({ where: { id } });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { hashPassword } from '@/lib/password';
 import { validatePassword } from '@/lib/validate-password';
+import { logger } from '@/lib/logger';
 
 export interface RegisterUserInput {
   name: string;
@@ -47,7 +48,7 @@ export async function registerUser(input: RegisterUserInput): Promise<RegisterUs
 
     return { ok: true, user };
   } catch (error) {
-    console.error('Registration failed while creating a user account.', error);
+    logger.error('Registration failed while creating a user account.', error);
     return {
       ok: false,
       error: 'Registration is temporarily unavailable. Please try again in a few minutes.',

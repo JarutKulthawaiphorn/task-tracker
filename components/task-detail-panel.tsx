@@ -52,14 +52,22 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
   const [detailVersion, setDetailVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    loadTaskDetailAction(task.id).then((result) => {
-      if (cancelled) return;
-      if (result.taskDetail) {
-        setDetail(result.taskDetail);
-        setSubtasks(result.taskDetail.subtasks);
-      }
-      setDetailLoading(false);
-    });
+    loadTaskDetailAction(task.id)
+      .then((result) => {
+        if (cancelled) return;
+        if (result.taskDetail) {
+          setDetail(result.taskDetail);
+          setSubtasks(result.taskDetail.subtasks);
+        }
+        setDetailLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        // Network errors or auth failures shouldn't leave the panel stuck on
+        // "Loading..." — clear the spinner and surface a hint in the console.
+        console.error('[task-detail-panel] failed to load detail:', err);
+        setDetailLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -306,9 +314,9 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
                   {subtasks.filter((s) => s.done).length}/{subtasks.length}
                 </span>
               </div>
-              {subtasks.map((s, i) => (
+              {subtasks.map((s) => (
                 <button
-                  key={i}
+                  key={s.id}
                   type="button"
                   className={styles.subtaskRow}
                   onClick={() => toggleSubtask(s.id, s.done)}
@@ -340,10 +348,10 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
           <div className={styles.section}>
             <div className={styles.sectionTitle}>Comments</div>
             {detailLoading && <p className={styles.emptyActivity}>Loading comments...</p>}
-            {displayedComments.map((c, i) => {
+            {displayedComments.map((c) => {
               const author = resolveUser(c.user);
               return (
-                <CommentItem key={i} user={author} text={c.text} time={c.time} />
+                <CommentItem key={c.id} user={author} text={c.text} time={c.time} />
               );
             })}
             {commentState.error && <p className={styles.error}>{commentState.error}</p>}
@@ -377,6 +385,9 @@ export default function TaskDetailPanel({ task, onClose, projects = [], users = 
             {!detailLoading && activity.length === 0 && (
               <p className={styles.emptyActivity}>No activity yet.</p>
             )}
+            {/* Activity log is append-only and never reorders, so the index
+                is a stable key here. The `ActivityEntry` type intentionally
+                omits `id` to keep the wire payload small. */}
             {activity.map((a, i) => {
               const actor = resolveUser(a.user);
               return (

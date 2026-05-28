@@ -1,34 +1,41 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, noContent, badRequest, forbidden, notFound } from "@/lib/api/responses";
+
+const updateCommentSchema = z.object({
+  body: z.string(),
+});
 
 // PATCH /api/tasks/[id]/comments/[commentId] — edit a comment (author only)
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id, commentId } = await params;
 
   const comment = await prisma.comment.findFirst({
-    where: { id: commentId, taskId: id, task: { project: { ownerId: session.user.id } } },
+    where: { id: commentId, taskId: id, task: { project: { ownerId: authed.userId } } },
   });
   if (!comment) {
-    return Response.json({ error: "Comment not found" }, { status: 404 });
+    return notFound("Comment not found");
   }
-  if (comment.authorId !== session.user.id) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+  if (comment.authorId !== authed.userId) {
+    return forbidden();
   }
 
-  const body = await request.json();
-  const { body: newBody } = body as { body: string };
+  const parsed = await parseBodyWithSchema(request, updateCommentSchema);
+  if (!parsed.ok) return parsed.response;
+  const { body: newBody } = parsed.data;
 
-  if (!newBody?.trim()) {
-    return Response.json({ error: "body is required" }, { status: 400 });
+  // Reject empty/whitespace-only bodies — Zod string allows "" by default.
+  if (!newBody.trim()) {
+    return badRequest("body is required");
   }
 
   const updated = await prisma.comment.update({
@@ -37,7 +44,7 @@ export async function PATCH(
     include: { author: { select: { id: true, name: true, avatarUrl: true } } },
   });
 
-  return Response.json(updated);
+  return ok(updated);
 }
 
 // DELETE /api/tasks/[id]/comments/[commentId] — delete a comment (author only)
@@ -45,24 +52,22 @@ export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string; commentId: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { id, commentId } = await params;
 
   const comment = await prisma.comment.findFirst({
-    where: { id: commentId, taskId: id, task: { project: { ownerId: session.user.id } } },
+    where: { id: commentId, taskId: id, task: { project: { ownerId: authed.userId } } },
   });
   if (!comment) {
-    return Response.json({ error: "Comment not found" }, { status: 404 });
+    return notFound("Comment not found");
   }
-  if (comment.authorId !== session.user.id) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+  if (comment.authorId !== authed.userId) {
+    return forbidden();
   }
 
   await prisma.comment.delete({ where: { id: commentId } });
 
-  return new Response(null, { status: 204 });
+  return noContent();
 }

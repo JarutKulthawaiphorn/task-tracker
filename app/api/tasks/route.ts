@@ -1,50 +1,53 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { canAccessProject, canAccessTask } from "@/lib/queries";
-import { revalidateTaskViews } from "@/lib/task-revalidation";
-import {
-  jsonError,
-  parseCreateDueDate,
-  parseOptionalId,
-  parseOptionalPosition,
-  parseOptionalTaskPriority,
-  parseOptionalTaskStatus,
-  parseRequiredId,
-  parseTaskDescription,
-  parseTaskTitle,
-  readJsonObject,
-} from "@/lib/task-api-validation";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created, notFound } from "@/lib/api/responses";
+import type { TaskStatus, TaskPriority } from "@/lib/generated/prisma/client";
+
+const createTaskSchema = z.object({
+  title: z.string().min(1, "title is required"),
+  description: z.string().optional(),
+  status: z.enum(["todo", "in_progress", "done", "archived"]).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  dueDate: z.string().optional(),
+  projectId: z.string().min(1, "projectId is required"),
+  parentTaskId: z.string().optional(),
+  position: z.number().optional(),
+});
 
 // GET /api/tasks — list tasks with optional query filters
 // Query params: projectId, status, priority, assigneeId
 export async function GET(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const { searchParams } = request.nextUrl;
-  const projectIdResult = parseOptionalId(searchParams.get("projectId") ?? undefined, "projectId");
-  if (!projectIdResult.ok) return jsonError(projectIdResult.error);
+  const projectId = searchParams.get("projectId") ?? undefined;
+  const assigneeId = searchParams.get("assigneeId") ?? undefined;
 
-  const statusResult = parseOptionalTaskStatus(searchParams.get("status") ?? undefined);
-  if (!statusResult.ok) return jsonError(statusResult.error);
+  // Validate enum query params at the boundary. An invalid value is silently
+  // dropped (treated as "no filter") rather than crashing Prisma at the WHERE.
+  const VALID_STATUSES = new Set<TaskStatus>(["todo", "in_progress", "done", "archived"]);
+  const VALID_PRIORITIES = new Set<TaskPriority>(["low", "medium", "high", "urgent"]);
 
-  const priorityResult = parseOptionalTaskPriority(searchParams.get("priority") ?? undefined);
-  if (!priorityResult.ok) return jsonError(priorityResult.error);
+  const rawStatus = searchParams.get("status");
+  const status =
+    rawStatus && VALID_STATUSES.has(rawStatus as TaskStatus)
+      ? (rawStatus as TaskStatus)
+      : undefined;
 
-  const assigneeIdResult = parseOptionalId(searchParams.get("assigneeId") ?? undefined, "assigneeId");
-  if (!assigneeIdResult.ok) return jsonError(assigneeIdResult.error);
-
-  const projectId = projectIdResult.value ?? undefined;
-  const status = statusResult.value;
-  const priority = priorityResult.value;
-  const assigneeId = assigneeIdResult.value ?? undefined;
+  const rawPriority = searchParams.get("priority");
+  const priority =
+    rawPriority && VALID_PRIORITIES.has(rawPriority as TaskPriority)
+      ? (rawPriority as TaskPriority)
+      : undefined;
 
   const tasks = await prisma.task.findMany({
     where: {
-      project: { ownerId: session.user.id },
+      project: { ownerId: authed.userId },
       ...(projectId && { projectId }),
       ...(status && { status }),
       ...(priority && { priority }),
@@ -62,100 +65,48 @@ export async function GET(request: NextRequest) {
     orderBy: [{ position: "asc" }, { createdAt: "desc" }],
   });
 
-  return Response.json(tasks);
+  return ok(tasks);
 }
 
 // POST /api/tasks — create a new task
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
-  const bodyResult = await readJsonObject(request);
-  if (!bodyResult.ok) return jsonError(bodyResult.error);
+  const parsed = await parseBodyWithSchema(request, createTaskSchema);
+  if (!parsed.ok) return parsed.response;
+  const { title, description, status, priority, dueDate, projectId, parentTaskId, position } =
+    parsed.data;
 
-  const body = bodyResult.value;
-
-  const titleResult = parseTaskTitle(body.title, true);
-  if (!titleResult.ok) return jsonError(titleResult.error);
-  if (!titleResult.value) return jsonError("Task title is required.");
-
-  const descriptionResult = parseTaskDescription(body.description);
-  if (!descriptionResult.ok) return jsonError(descriptionResult.error);
-
-  const projectIdResult = parseRequiredId(body.projectId, "projectId");
-  if (!projectIdResult.ok) return jsonError(projectIdResult.error);
-
-  const statusResult = parseOptionalTaskStatus(body.status);
-  if (!statusResult.ok) return jsonError(statusResult.error);
-
-  const priorityResult = parseOptionalTaskPriority(body.priority);
-  if (!priorityResult.ok) return jsonError(priorityResult.error);
-
-  const dueDateResult = parseCreateDueDate(body.dueDate);
-  if (!dueDateResult.ok) return jsonError(dueDateResult.error);
-
-  const parentTaskIdResult = parseOptionalId(body.parentTaskId, "parentTaskId");
-  if (!parentTaskIdResult.ok) return jsonError(parentTaskIdResult.error);
-
-  const positionResult = parseOptionalPosition(body.position);
-  if (!positionResult.ok) return jsonError(positionResult.error);
-
-  const title = titleResult.value;
-  const description = descriptionResult.value ?? null;
-  const projectId = projectIdResult.value;
-  const status = statusResult.value ?? "todo";
-  const priority = priorityResult.value ?? "medium";
-  const dueDate = dueDateResult.value;
-  const parentTaskId = parentTaskIdResult.value ?? undefined;
-  const position = positionResult.value ?? 0;
-
-  const canCreateInProject = await canAccessProject(projectId, session.user.id);
+  const canCreateInProject = await canAccessProject(projectId, authed.userId);
   if (!canCreateInProject) {
-    return Response.json({ error: "Project not found" }, { status: 404 });
+    return notFound("Project not found");
   }
 
   if (parentTaskId) {
-    const canUseParent = await canAccessTask(parentTaskId, session.user.id);
+    const canUseParent = await canAccessTask(parentTaskId, authed.userId);
     if (!canUseParent) {
-      return Response.json({ error: "Parent task not found" }, { status: 404 });
+      return notFound("Parent task not found");
     }
   }
 
-  try {
-    const task = await prisma.task.create({
-      data: {
-        title,
-        description,
-        status,
-        priority,
-        dueDate,
-        projectId,
-        creatorId: session.user.id,
-        parentTaskId,
-        position,
-        assignees: {
-          create: { userId: session.user.id },
-        },
-        activityLogs: {
-          create: {
-            actorId: session.user.id,
-            action: "created this task",
-            metadata: {},
-          },
-        },
-      },
-      include: {
-        project: { select: { id: true, name: true, color: true } },
-        creator: { select: { id: true, name: true, avatarUrl: true } },
-      },
-    });
+  const task = await prisma.task.create({
+    data: {
+      title,
+      description,
+      status: (status ?? "todo") as TaskStatus,
+      priority: (priority ?? "medium") as TaskPriority,
+      dueDate: dueDate ? new Date(dueDate) : undefined,
+      projectId,
+      creatorId: authed.userId,
+      parentTaskId,
+      position: position ?? 0,
+    },
+    include: {
+      project: { select: { id: true, name: true, color: true } },
+      creator: { select: { id: true, name: true, avatarUrl: true } },
+    },
+  });
 
-    revalidateTaskViews();
-    return Response.json(task, { status: 201 });
-  } catch (error) {
-    console.error(`[api/tasks] create failed: ${error instanceof Error ? error.message : "unknown error"}`);
-    return Response.json({ error: "Could not create the task." }, { status: 500 });
-  }
+  return created(task);
 }

@@ -1,9 +1,10 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
-import { canAccessProject, canAccessTask, getTaskDetail } from '@/lib/queries';
-import { revalidateTaskViews } from '@/lib/task-revalidation';
+import { canAccessProject, getTaskDetail } from '@/lib/queries';
+import { logger } from '@/lib/logger';
 import type { Comment, TaskDetail, TaskPriority, TaskStatus } from '@/types';
 
 const TASK_STATUSES = new Set<TaskStatus>(['todo', 'in_progress', 'done', 'archived']);
@@ -40,6 +41,14 @@ export async function loadTaskDetailAction(taskId: string): Promise<TaskDetailRe
     return { taskDetail: null, error: 'Task not found.' };
   }
   return { taskDetail: detail, error: '' };
+}
+
+function revalidateTaskViews() {
+  revalidatePath('/dashboard');
+  revalidatePath('/my-tasks');
+  revalidatePath('/project-board');
+  revalidatePath('/projects');
+  revalidatePath('/search');
 }
 
 function normalizeOptionalDate(value: FormDataEntryValue | null): Date | null {
@@ -115,7 +124,7 @@ export async function createTaskAction(
       select: { id: true },
     });
   } catch (error) {
-    console.error(`[tasks] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not create the task. Please try again.', success: '' };
   }
 
@@ -134,28 +143,30 @@ export async function updateTaskStatusAction(taskId: string, status: TaskStatus)
     return { error: 'Invalid task status.' };
   }
 
-  const canUpdateTask = await canAccessTask(taskId, userId);
-  if (!canUpdateTask) {
-    return { error: 'Task not found.' };
-  }
-
   try {
-    await prisma.$transaction([
-      prisma.task.update({
-        where: { id: taskId },
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.task.updateMany({
+        where: { id: taskId, project: { ownerId: userId } },
         data: { status },
-      }),
-      prisma.activityLog.create({
+      });
+
+      if (updated.count === 0) return { found: false as const };
+
+      await tx.activityLog.create({
         data: {
           taskId,
           actorId: userId,
           action: `changed status to ${status.replace('_', ' ')}`,
           metadata: { status },
         },
-      }),
-    ]);
+      });
+
+      return { found: true as const };
+    });
+
+    if (!result.found) return { error: 'Task not found.' };
   } catch (error) {
-    console.error(`[tasks] status update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] status update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the task status.' };
   }
 
@@ -174,28 +185,30 @@ export async function updateTaskPriorityAction(taskId: string, priority: TaskPri
     return { error: 'Invalid task priority.' };
   }
 
-  const canUpdateTask = await canAccessTask(taskId, userId);
-  if (!canUpdateTask) {
-    return { error: 'Task not found.' };
-  }
-
   try {
-    await prisma.$transaction([
-      prisma.task.update({
-        where: { id: taskId },
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.task.updateMany({
+        where: { id: taskId, project: { ownerId: userId } },
         data: { priority },
-      }),
-      prisma.activityLog.create({
+      });
+
+      if (updated.count === 0) return { found: false as const };
+
+      await tx.activityLog.create({
         data: {
           taskId,
           actorId: userId,
           action: `changed priority to ${priority}`,
           metadata: { priority },
         },
-      }),
-    ]);
+      });
+
+      return { found: true as const };
+    });
+
+    if (!result.found) return { error: 'Task not found.' };
   } catch (error) {
-    console.error(`[tasks] priority update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] priority update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the task priority.' };
   }
 
@@ -216,32 +229,33 @@ export async function updateTaskDueDateAction(taskId: string, dueDateValue: stri
     return { error: 'Invalid due date.' };
   }
 
-  const canUpdateTask = await canAccessTask(taskId, userId);
-  if (!canUpdateTask) {
-    return { error: 'Task not found.' };
-  }
-
   try {
-    await prisma.$transaction([
-      prisma.task.update({
-        where: { id: taskId },
+    const result = await prisma.$transaction(async (tx) => {
+      const updated = await tx.task.updateMany({
+        where: { id: taskId, project: { ownerId: userId } },
         data: { dueDate },
-      }),
-      // Clear "due soon" send history so a re-emails can fire if the date moves back.
-      prisma.taskDueSoonEmail.deleteMany({
-        where: { taskId },
-      }),
-      prisma.activityLog.create({
+      });
+
+      if (updated.count === 0) return { found: false as const };
+
+      // Clear "due soon" send history so a re-email can fire if the date moves back.
+      await tx.taskDueSoonEmail.deleteMany({ where: { taskId } });
+
+      await tx.activityLog.create({
         data: {
           taskId,
           actorId: userId,
           action: rawDueDate ? `changed due date to ${rawDueDate}` : 'cleared the due date',
           metadata: { dueDate: rawDueDate || null },
         },
-      }),
-    ]);
+      });
+
+      return { found: true as const };
+    });
+
+    if (!result.found) return { error: 'Task not found.' };
   } catch (error) {
-    console.error(`[tasks] due date update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] due date update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not update the due date.' };
   }
 
@@ -305,7 +319,7 @@ export async function deleteTasksAction(
       }
     });
   } catch (error) {
-    console.error(`[tasks] delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] delete failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not delete the selected tasks.', success: '' };
   }
 
@@ -337,18 +351,17 @@ export async function updateTaskDescriptionAction(
     return { error: 'Description must be 1000 characters or fewer.', success: '' };
   }
 
-  const canUpdateTask = await canAccessTask(taskId, userId);
-  if (!canUpdateTask) {
-    return { error: 'Task not found.', success: '' };
-  }
-
   try {
-    await prisma.task.update({
-      where: { id: taskId },
+    const updated = await prisma.task.updateMany({
+      where: { id: taskId, project: { ownerId: userId } },
       data: { description: description || null },
     });
+
+    if (updated.count === 0) {
+      return { error: 'Task not found.', success: '' };
+    }
   } catch (error) {
-    console.error(`[tasks] description update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] description update failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not save the description.', success: '' };
   }
 
@@ -381,13 +394,17 @@ export async function addTaskCommentAction(
     return { error: 'Comment must be 1000 characters or fewer.', comment: null };
   }
 
-  const canComment = await canAccessTask(taskId, userId);
-  if (!canComment) {
-    return { error: 'Task not found.', comment: null };
-  }
-
   try {
     const comment = await prisma.$transaction(async (tx) => {
+      // Ownership check is embedded in the WHERE clause via the project relation.
+      // findFirst returns null (not throws) so we can branch cleanly.
+      const owned = await tx.task.findFirst({
+        where: { id: taskId, project: { ownerId: userId } },
+        select: { id: true },
+      });
+
+      if (!owned) return null;
+
       const created = await tx.comment.create({
         data: { taskId, authorId: userId, body },
         select: { id: true, authorId: true, body: true },
@@ -405,6 +422,10 @@ export async function addTaskCommentAction(
       return created;
     });
 
+    if (!comment) {
+      return { error: 'Task not found.', comment: null };
+    }
+
     revalidateTaskViews();
     return {
       error: '',
@@ -416,7 +437,7 @@ export async function addTaskCommentAction(
       },
     };
   } catch (error) {
-    console.error(`[tasks] comment create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    logger.error(`[tasks] comment create failed: ${error instanceof Error ? error.message : 'unknown error'}`);
     return { error: 'Could not add the comment.', comment: null };
   }
 }

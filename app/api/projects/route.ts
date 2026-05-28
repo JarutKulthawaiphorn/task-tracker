@@ -1,16 +1,23 @@
 import { NextRequest } from "next/server";
-import { auth } from "@/lib/auth";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { parseBodyWithSchema } from "@/lib/api/parse-body";
+import { requireApiAuth } from "@/lib/api/auth";
+import { ok, created } from "@/lib/api/responses";
+
+const createProjectSchema = z.object({
+  name: z.string().min(1, "name is required"),
+  description: z.string().optional(),
+  color: z.string().optional(),
+});
 
 // GET /api/projects — list all projects owned by the current user
 export async function GET() {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
   const projects = await prisma.project.findMany({
-    where: { ownerId: session.user.id },
+    where: { ownerId: authed.userId },
     include: {
       labels: true,
       tasks: {
@@ -20,35 +27,26 @@ export async function GET() {
     orderBy: { createdAt: "desc" },
   });
 
-  return Response.json(projects);
+  return ok(projects);
 }
 
 // POST /api/projects — create a new project
 export async function POST(request: NextRequest) {
-  const session = await auth();
-  if (!session?.user?.id) {
-    return Response.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const authed = await requireApiAuth();
+  if (!authed.ok) return authed.response;
 
-  const body = await request.json();
-  const { name, description, color } = body as {
-    name: string;
-    description?: string;
-    color?: string;
-  };
-
-  if (!name) {
-    return Response.json({ error: "name is required" }, { status: 400 });
-  }
+  const parsed = await parseBodyWithSchema(request, createProjectSchema);
+  if (!parsed.ok) return parsed.response;
+  const { name, description, color } = parsed.data;
 
   const project = await prisma.project.create({
     data: {
       name,
       description,
       color,
-      ownerId: session.user.id,
+      ownerId: authed.userId,
     },
   });
 
-  return Response.json(project, { status: 201 });
+  return created(project);
 }
