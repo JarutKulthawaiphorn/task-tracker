@@ -27,13 +27,6 @@ describe('logger', () => {
       expect(spy).not.toHaveBeenCalled()
       spy.mockRestore()
     })
-
-    it('does not call console.debug for logger.debug', () => {
-      const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
-      logger.debug('trace')
-      expect(spy).not.toHaveBeenCalled()
-      spy.mockRestore()
-    })
   })
 
   describe('outside test env', () => {
@@ -71,13 +64,6 @@ describe('logger', () => {
       const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
       logger.info('startup complete')
       expect(spy).toHaveBeenCalledWith('[info]', 'startup complete')
-      spy.mockRestore()
-    })
-
-    it('logger.debug emits to console.debug', () => {
-      const spy = vi.spyOn(console, 'debug').mockImplementation(() => {})
-      logger.debug('trace point')
-      expect(spy).toHaveBeenCalledWith('[debug]', 'trace point')
       spy.mockRestore()
     })
   })

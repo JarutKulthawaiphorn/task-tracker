@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import prisma from '@/lib/prisma';
 import { sendEmail, type SendEmailResult } from '@/lib/email/send-email';
 import { buildVerifyEmailTemplate } from '@/lib/email/templates/verify-email';
+import { getAppUrl } from '@/lib/email/app-url';
 
 const TOKEN_BYTES = 32;
 const TOKEN_TTL_HOURS = 24;
@@ -78,8 +79,4 @@ async function createVerificationToken(userId: string) {
       select: { token: true, expiresAt: true },
     });
   });
-}
-
-function getAppUrl(): string {
-  return (process.env.APP_URL ?? process.env.AUTH_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 }

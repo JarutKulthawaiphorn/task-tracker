@@ -75,3 +75,4 @@ docs/agents/
 # Private workspace - notes, scratch, planning docs
 /.local/
 *.private.md
+graphify-out

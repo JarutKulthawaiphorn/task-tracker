@@ -8,7 +8,7 @@ import "server-only";
 // — minimal-behavior-change refactor over raw console calls. Tests silence
 // output so suites don't print noise from happy-path "error" branches.
 
-type LogLevel = "info" | "warn" | "error" | "debug";
+type LogLevel = "info" | "warn" | "error";
 
 function emit(level: LogLevel, message: string, meta?: unknown): void {
   // Silence in unit test runs (Vitest sets NODE_ENV=test). Real failures are
@@ -34,8 +34,5 @@ export const logger = {
   },
   error(message: string, meta?: unknown): void {
     emit("error", message, meta);
-  },
-  debug(message: string, meta?: unknown): void {
-    emit("debug", message, meta);
   },
 };

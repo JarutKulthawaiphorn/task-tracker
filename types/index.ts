@@ -1,8 +1,7 @@
 export type TaskStatus = "todo" | "in_progress" | "done" | "archived";
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
-// "owner" is the role used in this single-user app; the others are
-// reserved for a future workspace/sharing feature.
-export type UserRole = "owner" | "admin" | "member" | "viewer";
+// Single-user app: every user is the "owner" of their own workspace.
+export type UserRole = "owner";
 
 // Basic user shape used in assignee lists and avatars
 export interface UserBasic {

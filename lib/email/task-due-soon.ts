@@ -4,6 +4,7 @@ import prisma from '@/lib/prisma';
 import { isEmailVerificationRequired } from '@/lib/auth-policy';
 import { sendEmail } from './send-email';
 import { buildTaskDueSoonEmail, type TaskDueSoonEmailTask } from './templates/task-due-soon';
+import { getAppUrl } from './app-url';
 
 const OPEN_STATUSES = ['todo', 'in_progress'] as const;
 
@@ -156,8 +157,4 @@ function makeNotificationKey(taskId: string, userId: string): string {
 
 function startOfLocalDay(value: Date): Date {
   return new Date(value.getFullYear(), value.getMonth(), value.getDate());
-}
-
-function getAppUrl(): string {
-  return (process.env.APP_URL ?? process.env.AUTH_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 }

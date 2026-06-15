@@ -5,6 +5,7 @@ import { hashPassword, verifyPassword } from '@/lib/password';
 import { validatePassword } from '@/lib/validate-password';
 import { sendEmail } from './send-email';
 import { buildResetPasswordEmail } from './templates/reset-password';
+import { getAppUrl } from './app-url';
 
 const TOKEN_BYTES = 32;
 const TOKEN_TTL_MS = 60 * 60 * 1000;
@@ -137,9 +138,4 @@ async function createPasswordResetToken(userId: string): Promise<CreatedPassword
   ]);
 
   return created;
-}
-
-function getAppUrl(): string {
-  const url = process.env.APP_URL ?? 'http://localhost:3000';
-  return url.replace(/\/+$/, '');
 }
